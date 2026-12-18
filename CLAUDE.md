@@ -61,8 +61,8 @@ Agents edit only their own folders and send type-change requests to the lead.
 - `npm run build` : production build
 - `npx cap sync android` : copy the web build into the Android project
 - `npx cap run android` : build and install on the tablet
-- Live reload, Wi-Fi: `npx cap run android -l --external --target <device-id>`
-- Live reload, USB (use if venue Wi-Fi blocks devices): `adb reverse tcp:5173 tcp:5173`, then `npx cap run android -l --host localhost --port 5173 --target <device-id>`
+- Live reload, Wi-Fi: start `npx vite --host --port 5173`, then `npx cap run android -l --host <Mac-LAN-IP> --port 5173 --target <device-id>`. (Capacitor 8 has no `--external` flag and does not start the dev server itself.) Measured in smoke test: 2.5 to 11 s per edit. The Worker CORS allowlist does not include `http://<LAN-IP>:5173`, so Claude calls fall back to scripted outcomes in this mode.
+- Live reload, USB (use if venue Wi-Fi blocks devices): start `npx vite --port 5173`, run `adb reverse tcp:5173 tcp:5173`, then `npx cap run android -l --host localhost --port 5173 --target <device-id>`. Measured in smoke test: about 1.3 s per edit, and Claude calls work (origin `http://localhost:5173` is allowed). Run `adb reverse --remove tcp:5173` when finished.
 - `npx wrangler dev` : run the Worker locally
 - `npx wrangler deploy` : deploy the Worker
 - `adb exec-out screencap -p > shot.png` : tablet screenshot
