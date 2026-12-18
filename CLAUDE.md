@@ -5,7 +5,10 @@ Top-down 2D life sim in a stylised Mumbai. Six districts (Colaba and CST, Dharav
 
 - Stats: money, energy, hunger, happiness, reputation.
 - Time slots: morning, afternoon, evening, night.
-- Jobs: dabbawala, auto driver, call centre, BKC startup coder. Each is a 30-40 second touch mini-game with an auto-work option.
+- Jobs, each a 30-40 second touch mini-game with an auto-work option:
+  - Auto driver: opens at start; mini-game "Rickshaw run".
+  - Call centre: unlocks at reputation 10; night slot; mini-game "Calm the caller".
+  - BKC startup coder: unlocks at reputation 50; mini-game "Bug squash".
 - Upgradeable vada pav stall business.
 - Housing tiers: chawl, Andheri 1BHK, Bandra flat.
 - A free-text "do anything" action box, resolved by Claude.
