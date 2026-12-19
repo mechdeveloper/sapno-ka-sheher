@@ -60,6 +60,7 @@ Agents edit only their own folders and send type-change requests to the lead.
 - Run the build or typecheck before calling a task done.
 - Commit after every working checkpoint, committing only files in your own folders.
 - If two fixes fail, roll back to the last commit and re-plan smaller.
+- Push to origin (`git push origin main`) after every /gate that passes. Never force-push.
 - After each feature, check it in the browser with the Playwright MCP at all four test sizes (1920x1080, 1440x900, 844x390, 390x844): screenshot, console errors, no letterboxing, and the layout still right after resizing the window mid-session.
 
 ## Commands

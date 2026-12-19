@@ -1,8 +1,8 @@
 ---
 name: ship
-description: Commit your own work, then run the gate. Use when a feature or fix works and is ready to checkpoint and publish. Commits only the files in the caller's owned folders from CLAUDE.md.
+description: Commit your own work, push it to origin, then run the gate. Use when a feature or fix works and is ready to checkpoint and publish. Commits only the files in the caller's owned folders from CLAUDE.md.
 argument-hint: [commit message or short summary]
-allowed-tools: Bash(git status *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(git log *)
+allowed-tools: Bash(git status *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(git log *) Bash(git push origin *)
 ---
 
 # ship
@@ -28,8 +28,11 @@ If you cannot tell which role you are, ask rather than guess.
 
 If the commit fails (hook or otherwise), stop and report the error. Do not use `--no-verify` and do not retry with different flags.
 
-## 3. Gate
+## 3. Push
+Push the commit with `git push origin HEAD`. Never use `--force` or `--force-with-lease`. If the push is rejected or fails (auth, network, non-fast-forward), stop and report the error; do not pull, rebase or retry with other flags.
+
+## 4. Gate
 Run the `gate` skill (invoke it with the Skill tool, name `gate`). If the Skill tool is unavailable, tell the user to run `/gate`.
 
-## 4. Report
-The commit hash and subject, files committed, files left uncommitted, then the gate report.
+## 5. Report
+The commit hash and subject, whether the push succeeded, files committed, files left uncommitted, then the gate report.
