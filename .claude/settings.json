@@ -7,10 +7,27 @@
       "Bash(git *)",
       "Bash(adb *)",
       "Bash(gh *)",
-      "mcp__playwright"
+      "mcp__playwright",
+      "mcp__playwright__*",
+      "Bash(lsof *)",
+      "Bash(curl -s *)",
+      "Bash(sleep *)"
     ]
   },
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "hooks": {
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/hooks/typecheck.sh\"",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
   }
 }

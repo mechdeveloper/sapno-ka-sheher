@@ -4,3 +4,4 @@ android/app/build
 .wrangler
 .dev.vars
 .env*
+.playwright-mcp
