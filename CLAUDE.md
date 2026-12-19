@@ -72,6 +72,12 @@ Used by the /playthrough skill and the QA agent to drive the game without tappin
 
 Agents edit only their own folders and send type-change requests to the lead.
 
+## Gates
+Each gate is a checkpoint. Do not move on until it passes. When it passes, tag the commit and push the tag (`git tag v0.1 && git push origin main --tags`).
+- **Gate 1 (about 2:45 PM):** one full in-game day is playable at 1440x900 and 844x390. `/gate` passes and `/playthrough until-night` passes. Tag `v0.1`.
+- **Gate 2 (3:30 PM):** every MVP item in docs/GDD.md works at all 4 test sizes. `/gate` and the full `/playthrough` pass. Tag `v0.2`.
+- **Gate 3 (4:05 PM):** feature freeze. Should items that work are kept and the rest are reverted. `/gate` and `/playthrough` pass. Tag `v1.0`.
+
 ## Working rules
 - One system per task.
 - Every task states what "done" means and what must not change.
