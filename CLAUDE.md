@@ -38,6 +38,26 @@ The full design is in docs/GDD.md (added on Sunday).
 - The client reads the token from a git-ignored `.env.local` as `VITE_GAME_TOKEN`. Secrets are set by the user with `npx wrangler secret put`; never ask for or print their values.
 - The token ships inside the web bundle (and the APK, if built), so it is a speed bump. The rate limit is the real cost guard.
 
+## Test hooks (window.sapnoTest)
+Used by the /playthrough skill and the QA agent to drive the game without tapping through everything.
+- Owned by systems-dev, in `src/systems/testHooks.ts`.
+- Enabled **only** when the page URL has `?test=1`. Without it `window.sapnoTest` must not exist.
+- **Every hook must call the same game logic as the real buttons.** No shortcuts, no setting state directly, no bypassing costs or checks. If a hook can do something a player cannot, that is a bug.
+- Every hook returns a promise that resolves after the game logic and any scene change it caused have finished.
+- Functions:
+  - `newGame(demoMode)` start a new game (demo mode on or off)
+  - `state()` JSON-safe snapshot of GameState, plus the active scene key, the stall (owned, spot, cumulative profit) and the newspaper headline when the Newspaper scene is showing
+  - `goTo(district)` travel to a district
+  - `work(job, score)` do a job and finish its mini-game with the given score (0 to 1); `job` is `'auto'` for the auto-work option
+  - `eat(food)` eat something, e.g. `'vadapav'`
+  - `sleep()` end the night and advance the day
+  - `buyStall(spot)` buy the vada pav stall at a spot, e.g. `'andheri'`
+  - `setPrice(rupees)` set the stall price
+  - `act(text)` send free text to the "do anything" box; resolves with the story card (offline fallback counts)
+  - `loadSave(name)` load a save by name, including named demo saves such as `'demo-bandra-ready'`
+  - `moveHome(tier)` move to a housing tier (`'chawl'`, `'andheri'`, `'bandra'`)
+- Gates: `/playthrough until-night` must pass at Gate 1. The full `/playthrough` must pass at Gates 2 and 3.
+
 ## Art and audio
 - No external assets and no existing game IP.
 - Art is procedural (shapes, gradients, particles, tile maps generated in code) in a "Mumbai monsoon night" palette.
