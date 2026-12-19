@@ -20,7 +20,10 @@ The full design is in docs/GDD.md (added on Sunday).
 
 ## Tech
 - Phaser 4 + TypeScript + Vite.
-- Capacitor 8 for Android, landscape, 1280x800 logical size scaled to fit.
+- Web-first: the game runs in the browser and fills the whole window on any screen size and orientation. Hosted on Cloudflare Pages at https://sapno-ka-sheher.pages.dev (placeholder page already deployed).
+- Layout: Phaser scale mode RESIZE, no letterboxing. Every scene re-lays out on resize. Layout rules live in src/core/layout.ts (owned by the lead); scenes and UI read from it and never hard-code screen sizes.
+- Test sizes (Playwright MCP): 1920x1080, 1440x900, 844x390 and 390x844.
+- An optional Android APK (Capacitor 8) is described at the end of this file.
 - A Cloudflare Worker in /worker proxies the Claude API. The API key never ships in the client.
 - All game state lives in one typed GameState object in src/types.
 - All balance numbers live in src/systems/balance.ts.
@@ -31,9 +34,9 @@ The full design is in docs/GDD.md (added on Sunday).
 ### Worker security (rule)
 - Every request must carry an `X-Game-Token` header matching the Worker secret `GAME_TOKEN`, otherwise return 401.
 - Per-IP limit of 30 requests per minute using the Cloudflare Workers rate limiting binding; return 429 when exceeded.
-- CORS allows only `https://localhost` (Capacitor WebView) and `http://localhost:5173`.
+- CORS allows only `https://sapno-ka-sheher.pages.dev`, its preview subdomains (`https://<id-or-branch>.sapno-ka-sheher.pages.dev`, matched with an exact-suffix check, never a loose `endsWith`/wildcard) and `http://localhost:5173`. `https://localhost` (Capacitor WebView) is allowed only while the optional APK is in use.
 - The client reads the token from a git-ignored `.env.local` as `VITE_GAME_TOKEN`. Secrets are set by the user with `npx wrangler secret put`; never ask for or print their values.
-- The token ships inside the APK, so it is a speed bump. The rate limit is the real cost guard.
+- The token ships inside the web bundle (and the APK, if built), so it is a speed bump. The rate limit is the real cost guard.
 
 ## Art and audio
 - No external assets and no existing game IP.
@@ -41,7 +44,7 @@ The full design is in docs/GDD.md (added on Sunday).
 - Audio is synthesised with WebAudio.
 
 ## Folder ownership
-- src/core and src/scenes: engine-dev
+- src/core and src/scenes: engine-dev (except src/core/layout.ts, which is owned by the lead; engine-dev reads it and sends change requests)
 - src/systems: systems-dev
 - src/ai and worker: ai-gamemaster
 - src/ui, src/fx and src/audio: ui-polish
@@ -57,15 +60,19 @@ Agents edit only their own folders and send type-change requests to the lead.
 - Run the build or typecheck before calling a task done.
 - Commit after every working checkpoint, committing only files in your own folders.
 - If two fixes fail, roll back to the last commit and re-plan smaller.
-- After each feature, check it in the browser with the Playwright MCP (screenshot + console errors), and on the Pad 6 via adb when asked.
+- After each feature, check it in the browser with the Playwright MCP at all four test sizes (1920x1080, 1440x900, 844x390, 390x844): screenshot, console errors, no letterboxing, and the layout still right after resizing the window mid-session.
 
 ## Commands
-- `npm run dev` : Vite dev server
-- `npm run build` : production build
+- `npm run dev` : Vite dev server (http://localhost:5173)
+- `npm run build` : production build into dist
+- `npx wrangler pages deploy dist --project-name sapno-ka-sheher` : deploy the game to Cloudflare Pages
+- `npx wrangler dev` : run the Worker locally
+- `npx wrangler deploy` : deploy the Worker
+
+## Optional extra: Android APK (Capacitor 8, only if time allows)
+Landscape, wraps the same web build. The web layout rules above still apply.
 - `npx cap sync android` : copy the web build into the Android project
 - `npx cap run android` : build and install on the tablet
 - Live reload, Wi-Fi: start `npx vite --host --port 5173`, then `npx cap run android -l --host <Mac-LAN-IP> --port 5173 --target <device-id>`. (Capacitor 8 has no `--external` flag and does not start the dev server itself.) Measured in smoke test: 2.5 to 11 s per edit. The Worker CORS allowlist does not include `http://<LAN-IP>:5173`, so Claude calls fall back to scripted outcomes in this mode.
 - Live reload, USB (use if venue Wi-Fi blocks devices): start `npx vite --port 5173`, run `adb reverse tcp:5173 tcp:5173`, then `npx cap run android -l --host localhost --port 5173 --target <device-id>`. Measured in smoke test: about 1.3 s per edit, and Claude calls work (origin `http://localhost:5173` is allowed). Run `adb reverse --remove tcp:5173` when finished.
-- `npx wrangler dev` : run the Worker locally
-- `npx wrangler deploy` : deploy the Worker
 - `adb exec-out screencap -p > shot.png` : tablet screenshot
