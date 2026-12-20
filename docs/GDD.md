@@ -155,20 +155,20 @@ On by default on phones (width under 700 px or `navigator.hardwareConcurrency` o
 ## Scope
 
 **MVP (by Gate 2):**
-- [ ] Concept world running from the Vite app, deployed on Pages, smooth on a phone in performance mode
-- [ ] Create / Join / Solo, room code + QR, role picker with taken roles greyed
-- [ ] Up to 8 players see each other move with name tags; chat bubbles
+- [x] Concept world running from the Vite app, deployed on Pages, smooth on a phone in performance mode
+- [x] Create / Join / Solo, room code + QR, role picker with taken roles greyed
+- [x] Up to 8 players see each other move with name tags; chat bubbles
 - [ ] Sell chai, sell vada pav, offer ride, audition between players, money server-side
 - [ ] Unclaimed roles stay Claude NPCs; city events every 3 minutes
-- [ ] Group Sapno Times on End the day
+- [x] Group Sapno Times on End the day
 - [ ] Title screen and arrival prompt with 3 chips
 - [ ] HUD: money, energy, reputation, time of day, players in the room, End my story (solo) / End the day (host)
-- [ ] Claude chat with unclaimed NPCs (Raju, Sunita Tai, Pappu, Dolly) and Farokh uncle and Anjali, with offers that change stats
+- [x] Claude chat with unclaimed NPCs (Raju, Sunita Tai, Pappu, Dolly) and Farokh uncle and Anjali, with offers that change stats
 - [ ] Action box through `/act`
-- [ ] Travel by city map with the "Agli station" screen
+- [x] Travel by city map with the "Agli station" screen
 - [ ] The Sapno Times written by Claude, template as offline fallback
 - [ ] Sound layer
-- [ ] `/gate` and `/playthrough` pass
+- [x] `/gate` and `/playthrough` pass
 
 **Should:** reconnect within 60 seconds, shop chats through Claude, Claude-written city events (scripted ones are MVP), monsoon on some evenings, emoji reactions.
 
