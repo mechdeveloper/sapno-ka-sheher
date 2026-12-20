@@ -131,7 +131,7 @@ export function fallbackPaperSolo(opts: { name?: string; role?: string; log?: st
     headline,
     subhead: rep >= 10 ? 'Locals say the name is now known from Andheri to Marine Drive.' : 'The city of dreams keeps its promises slowly.',
     story: `Mumbai woke up, and so did ${name}. ${mid} By night the wallet read Rs ${money.toLocaleString('en-IN')} and reputation stood at ${rep}. Not a bad day in a city that never sleeps.`,
-    pull_quotes: [{ npc: 'Raju the chaiwala', quote: 'Arre, this one comes back for chai. Good sign!' }],
+    pull_quotes: [{ npc: 'Raju', quote: 'Arre, this one comes back for chai. Good sign!' }],
     sidebar_fact: 'Mumbai\'s dabbawalas deliver about 200,000 lunches a day with a famously tiny error rate.',
   };
 }

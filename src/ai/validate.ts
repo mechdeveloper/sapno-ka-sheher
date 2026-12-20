@@ -138,6 +138,18 @@ export function sanitizeEvent(raw: unknown): EventResult | null {
   return { title, text, effects };
 }
 
+/** Short display name for a pull quote: drops "the chaiwala" style tails and never cuts mid-word. */
+export function shortName(v: unknown, max = 24): string {
+  let s = str(v, 80).replace(/[,(].*$/, '').replace(/\s+(the|ka|ki)\s+.*$/i, '').trim();
+  if (s.length <= max) return s;
+  let out = '';
+  for (const w of s.split(' ')) {
+    if ((out ? out + ' ' + w : w).length > max) break;
+    out = out ? out + ' ' + w : w;
+  }
+  return out || s.slice(0, max);
+}
+
 // ---- /newspaper (returns the Newspaper shape from net.ts in both modes)
 export function sanitizePaper(raw: unknown, group: boolean, names: string[] = []): Newspaper | null {
   if (!isObj(raw)) return null;
@@ -148,7 +160,7 @@ export function sanitizePaper(raw: unknown, group: boolean, names: string[] = []
   const rawQ: any[] = Array.isArray(raw.pull_quotes) ? raw.pull_quotes : isObj(raw.pull_quote) ? [raw.pull_quote] : [];
   for (const q of rawQ) {
     if (!isObj(q)) continue;
-    const npc = str(q.npc, 40), quote = str(q.quote, 140);
+    const npc = shortName(q.npc), quote = str(q.quote, 140);
     if (npc && quote) quotes.push({ npc, quote });
     if (quotes.length >= (group ? 4 : 1)) break;
   }

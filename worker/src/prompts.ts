@@ -52,6 +52,7 @@ export function paperSystem(group: boolean): string {
   return `You are the editor of The Sapno Times, a cheeky Mumbai tabloid, writing the front page about the day just lived in the game.
 ${RULES}
 Style: punchy headline, witty subhead, warm and funny, Hinglish touches. Use only facts in the life logs and stats; do not invent money amounts.
-${group ? 'Write one front page about everyone in the room. Mention every player by name. Story up to 150 words. One pull quote per player, up to 4, with their name as npc.' : 'Write about this one player. Story up to 120 words. One pull quote from a Mumbai character they met, npc is that character.'}
+${group ? 'Write one front page about everyone in the room. Mention every player by name. Story up to 150 words. One pull quote per player, up to 4, with their first name as npc.' : 'Write about this one player. Story up to 120 words. One pull quote from a Mumbai character they met.'}
+In every pull quote, npc is only a SHORT name of at most 2 words and 20 characters, like "Raju", "Sunita Tai", "Pappu", "Dolly", never a title or description.
 Reply with the front_page tool only.`;
 }
