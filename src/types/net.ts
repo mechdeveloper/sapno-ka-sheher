@@ -56,7 +56,7 @@ export type ClientMsg =
   | { type: 'answer'; offerId: string; accept: boolean; line?: string }   // line: the actor's filmy line for an audition
   | { type: 'score'; offerId: string; score: number }                      // Dolly scores 1..10
   | { type: 'travel'; place: PlaceId }
-  | { type: 'job'; kind: NpcOfferKind | 'act'; effects: Effects }          // Naya/NPC job or /act; the room clamps it
+  | { type: 'job'; kind: NpcOfferKind | 'act' | 'travel'; effects: Effects }          // Naya/NPC job or /act; the room clamps it
   | { type: 'time_advance' }                                               // a deal or job cost one slot
   | { type: 'logline'; text: string }
   | { type: 'event'; title: string; text: string; effects: EventEffect }   // host only, answer to event_request

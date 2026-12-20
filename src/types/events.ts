@@ -14,6 +14,8 @@ export interface GameEvents {
   'story.card': { text: string; effects?: Effects; source: 'claude' | 'fallback' };
   'story.end': { headline: string };
   'state.changed': {};                                   // systems emits after any GameState change; HUD re-renders
+  'game.new': { demoMode: boolean };                     // title screen Play button -> systems
+  'act.request': { text: string };                       // action box -> systems (answered with story.card)
 
   // ---- network -> everyone (emitted by src/net)
   'net.status': { status: 'off' | 'connecting' | 'online' | 'reconnecting' };
