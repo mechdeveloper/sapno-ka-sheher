@@ -3,6 +3,8 @@ import { bus } from '../types/events';
 import { $, st, inRoom, emitPending, toast } from './ctx';
 import { PLACE_NAME, rs } from './data';
 
+const REACTIONS = ['\u{1F602}', '\u{1F44F}', '\u2764\uFE0F', '\u{1F525}', '\u{1F64F}'];
+
 const MARKUP = `<div class="hud" id="hud">
 <div class="row"><span class="place" id="placeName">Andheri West</span>
 <span class="chip" id="hMoney" title="Money">\u20B92,000</span>
@@ -18,6 +20,8 @@ const MARKUP = `<div class="hud" id="hud">
 <button class="btn b2" id="endBtn" type="button">End my story</button></div>
 </div>
 <div id="uiLay"></div>
+<button class="react" id="reactBtn" type="button" aria-label="Reactions" aria-expanded="false">\u{1F60A}</button>
+<div class="reactpop" id="reactPop" hidden role="group" aria-label="Reactions">${REACTIONS.map((e) => `<button type="button" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>
 <div id="recon" role="status" hidden>Reconnecting\u2026</div>
 <div id="lay"></div>
 <button class="talk" id="talk" type="button">Talk</button>
@@ -42,6 +46,15 @@ export function initHud(opts: { openRoom: () => void; openAction: () => void }) 
     perf.setAttribute('aria-pressed', String(on)); perf.textContent = 'Performance: ' + (on ? 'on' : 'off');
     toast(on ? 'Performance mode on: halka phulka' : 'Performance mode off: full masala', 'info', 2200);
   });
+  const rb = $('reactBtn'), rp = $('reactPop');
+  const closeReact = () => { rp.hidden = true; rb.setAttribute('aria-expanded', 'false'); };
+  rb.addEventListener('click', (e) => { e.stopPropagation(); rp.hidden = !rp.hidden; rb.setAttribute('aria-expanded', String(!rp.hidden)); });
+  rp.addEventListener('click', (e: any) => {
+    const b = e.target.closest('[data-e]'); if (!b) return;
+    bus.emit('chat.send', { text: b.dataset.e }); closeReact();
+    if (!inRoom()) toast(b.dataset.e, 'info', 1200);
+  });
+  document.addEventListener('click', (e: any) => { if (!rp.hidden && !e.target.closest('#reactPop')) closeReact(); });
   let armed = 0, armT: any;
   const end = $('endBtn');
   end.addEventListener('click', () => {
