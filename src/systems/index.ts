@@ -218,7 +218,12 @@ function onDeal(m: any) {
   if (s.incomingOffer?.id === m.offerId) mutate((st) => { st.incomingOffer = null; });
   if (!mineIsTo && !mineIsFrom) return;
   const other = nameOf(mineIsTo ? m.from : m.to);
-  addLog(`${m.kind} deal for Rs ${m.price} with ${other}.`);
+  if (m.kind === 'audition') {
+    const pay = Math.round(m.effects?.money ?? 0);       // the deal price is 0; the actor's pay is in effects.money
+    addLog(mineIsTo
+      ? `Auditioned for ${other} and got cast: Rs ${pay.toLocaleString('en-IN')} and a bit of fame.`
+      : `Cast ${other} after their audition and paid Rs ${pay.toLocaleString('en-IN')}.`);
+  } else addLog(`${m.kind} deal for Rs ${m.price} with ${other}.`);
   if (m.kind === 'ride') {
     let dest: PlaceId | undefined;
     if (mineIsTo) dest = incomingById.get(m.offerId)?.dest;
@@ -245,7 +250,7 @@ function wireNet() {
     setTimeout(() => { if (getState().incomingOffer?.id === m.id) mutate((s) => { s.incomingOffer = null; }); }, B.room.offerExpirySec * 1000);
   });
   bus.on('net.deal', onDeal);
-  bus.on('net.declined', (m) => { dealSeq++; if (getState().incomingOffer?.id === m.offerId) mutate((s) => { s.incomingOffer = null; }); });
+  bus.on('net.declined', (m) => { dealSeq++; if (/not cast/i.test(m.reason || '')) addLog(`Audition: ${m.reason}.`); if (getState().incomingOffer?.id === m.offerId) mutate((s) => { s.incomingOffer = null; }); });
   bus.on('net.travel', (m) => {
     mutate((s) => { const p = s.players.find((x) => x.clientId === m.from); if (p) p.place = m.place; });
     if (m.from === getState().clientId) setPlace(m.place, true);
