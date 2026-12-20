@@ -18,7 +18,7 @@ const MARKUP = `<div class="hud" id="hud">
 <button class="btn b2" id="endBtn" type="button">End my story</button></div>
 </div>
 <div id="uiLay"></div>
-<div id="clog" aria-live="polite"></div>
+<div id="recon" role="status" hidden>Reconnecting\u2026</div>
 <div id="lay"></div>
 <button class="talk" id="talk" type="button">Talk</button>
 <section class="sheet" id="sheet" aria-label="Conversation">
@@ -54,6 +54,7 @@ export function initHud(opts: { openRoom: () => void; openAction: () => void }) 
     clearTimeout(armT); armed = 0; end.classList.remove('warn'); end.textContent = label;
     bus.emit('day.end', {});
   });
+  bus.on('net.status', ({ status }: any) => { const r = $('recon'); r.hidden = !(status === 'reconnecting' || status === 'connecting'); r.textContent = status === 'connecting' ? 'Connecting\u2026' : 'Reconnecting\u2026'; });
   bus.on('state.changed', render);
   bus.on('net.players', render);
   bus.on('net.welcome', render);

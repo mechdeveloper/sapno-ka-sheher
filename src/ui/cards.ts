@@ -6,40 +6,8 @@ import { BALANCE } from '../systems/balance';
 import { $, el, st, toast, isMe, playerName } from './ctx';
 import { CHIPS, MAX_CHAT, OPEN_PLACES, PLACE_NAME, ROLES, clamp, esc, kindBlurb, oopsLine, rs, winLine, roleName, KIND_LABEL } from './data';
 
-// ================= chat bubbles + log strip
-let anchor: (clientId: string) => { x: number; y: number } | null = null;
-export const setChatAnchor = (fn: typeof anchor) => { anchor = fn; };
-const bubbles = new Map<string, { el: HTMLElement; until: number }>();
-let raf = 0;
-
-function tickBubbles() {
-  const now = performance.now();
-  bubbles.forEach((b, id) => {
-    if (now > b.until) { b.el.remove(); bubbles.delete(id); return; }
-    const p = anchor ? anchor(id) : null;
-    if (!p) { b.el.style.display = 'none'; return; }
-    b.el.style.display = 'block';
-    const w = b.el.offsetWidth || 120;
-    b.el.style.left = clamp(p.x, w / 2 + 6, innerWidth - w / 2 - 6) + 'px';
-    b.el.style.top = clamp(p.y, b.el.offsetHeight + 6, innerHeight) + 'px';
-  });
-  raf = bubbles.size ? requestAnimationFrame(tickBubbles) : 0;
-}
-
-function onChat(from: string, text: string) {
-  const name = isMe(from) ? 'You' : playerName(from);
-  const log = $('clog');
-  const line = el('div', 'cl', `<b>${esc(name)}</b> ${esc(text)}`);
-  log.appendChild(line);
-  while (log.children.length > 4) log.firstChild.remove();
-  setTimeout(() => line.remove(), 9000);
-  const old = bubbles.get(from); if (old) old.el.remove();
-  const b = el('div', 'bub cb', esc(text));
-  b.style.display = 'none';
-  $('uiLay').appendChild(b);
-  bubbles.set(from, { el: b, until: performance.now() + 5500 });
-  if (!raf) raf = requestAnimationFrame(tickBubbles);
-}
+// Chat bubbles are drawn by the world (src/world/remote.ts); the UI no longer shows chat itself.
+export const setChatAnchor = (_fn?: any) => {};
 
 // ================= generic modal card helper
 function openCard(cls: string, html: string): { wrap: HTMLElement; close: () => void } {
@@ -176,7 +144,6 @@ export function initCards() {
   document.body.appendChild(el('div', 'banner')).id = 'banner';
   $('banner').addEventListener('click', () => $('banner').classList.remove('on'));
   bus.on('player.tap', ({ clientId }) => openPlayerCard(clientId));
-  bus.on('net.chat', (m) => onChat(m.from, m.text));
   bus.on('net.offer', (m) => showOffer({ id: m.id, from: m.from, kind: m.kind, price: m.price, dest: m.dest }));
   bus.on('state.changed', () => { const o = st().incomingOffer; if (o && !seen.has(o.id)) showOffer(o); });
   bus.on('net.declined', (m) => { if (m.offerId === offerId) hideOffer(); toast(m.reason || 'Offer decline ho gaya. ' + oopsLine(), 'info'); });

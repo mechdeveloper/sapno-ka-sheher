@@ -54,11 +54,11 @@ export function initTitle() {
 function home(err = '') {
   root.innerHTML = `<div class="rainbg" aria-hidden="true"></div><div class="skyline" aria-hidden="true"></div>
 <div class="tin"><p class="kick">Mumbai \u00B7 ek din, ek saath</p>
-<h1>Sapno Ka<br>Sheher</h1>
+<h1 aria-label="Sapno Ka Sheher"><span aria-hidden="true">Sapno Ka<br>Sheher</span></h1>
 <p class="sub">City of Dreams. Send a link, pick who you are in Mumbai and live one day together. Whoever isn't a player is Claude.</p>
 <div class="tbtns">
 <button class="btn big b1" id="tCreate" type="button">Create a city</button>
-<form class="joinrow" id="tJoin"><input id="tCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn big b2" type="submit">Join</button></form>
+<form class="joinrow" id="tJoin"><input id="tCode" maxlength="6" placeholder="CODE" size="6" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn big b2" type="submit">Join</button></form>
 <button class="btn big b2" id="tSolo" type="button">Play solo</button></div>
 <p class="err" id="tErr" role="alert">${esc(err)}</p>
 <label class="demo"><input type="checkbox" id="tDemo"> Demo mode (income x3)</label></div>`;
