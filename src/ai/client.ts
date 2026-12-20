@@ -12,7 +12,7 @@ import type { ActResult, StateSummary, TalkResult } from './validate';
 const GM_URL = ((import.meta as any).env?.VITE_GM_URL || '').replace(/\/+$/, '');
 const TOKEN = (import.meta as any).env?.VITE_GAME_TOKEN || '';
 const TIMEOUT_MS = 6000;
-const PAPER_TIMEOUT_MS = 10000;   // the front page is written by the larger model
+const PAPER_TIMEOUT_MS = 13000;   // front page by the larger model (7 to 9 s live)
 
 type Sourced<T> = T & { source: 'claude' | 'fallback' };
 

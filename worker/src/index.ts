@@ -12,7 +12,7 @@ interface Env { ANTHROPIC_API_KEY: string; GAME_TOKEN: string }
 const PAGES = 'https://sapno-ka-sheher.pages.dev';
 const PREVIEW_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.sapno-ka-sheher\.pages\.dev$/; // exactly one label before the project domain
 const TIMEOUT_MS = 5500;        // under the client's 6 s so the client gets a clean error
-const PAPER_TIMEOUT_MS = 9500;  // Sonnet writes more text; client waits 10 s for the newspaper
+const PAPER_TIMEOUT_MS = 12000; // Sonnet takes 7 to 9 s live; client waits 13 s
 const MAX_BODY = 12_000;
 const RATE_LIMIT = 150;         // requests per minute per IP
 const RATE_WINDOW_MS = 60_000;
