@@ -169,7 +169,7 @@ export function initCards() {
   bus.on('net.offer', (m) => showOffer({ id: m.id, from: m.from, kind: m.kind, price: m.price, dest: m.dest }));
   for (const n of ['room.join', 'room.leave', 'net.welcome']) bus.on(n as any, () => seen.clear());
   bus.on('state.changed', () => { const o = st().incomingOffer; if (o && !seen.has(o.id)) showOffer(o); });
-  bus.on('net.declined', (m) => { if (m.offerId === offerId) hideOffer(); toast(m.reason || 'Offer decline ho gaya. ' + oopsLine(), 'info'); });
+  bus.on('net.declined', (m) => { if (m.offerId === offerId) hideOffer(); toast(m.reason || 'Offer decline ho gaya. ' + oopsLine(), 'bad', 5000); });
   bus.on('net.audition_line', (m) => showScore(m.offerId, m.from, m.line));
   bus.on('net.event', (m) => showEvent(m.title, m.text));
   bus.on('net.deal', (m) => {
@@ -179,7 +179,7 @@ export function initCards() {
     const other = playerName(m.from === me ? m.to : m.from);
     const pays = m.to === me && m.kind !== 'audition';
     const label = KIND_LABEL[m.kind] || m.kind;
-    if (m.kind === 'audition') toast(`${winLine()} Audition done with ${other}.`, 'good');
+    if (m.kind === 'audition') toast(m.to === me ? `${winLine()} Cast by ${other}! +${rs(m.price)}` : `${winLine()} ${other} is cast! You scored them well.`, 'good', 5000);
     else if (pays) toast(`${winLine()} ${label} from ${other}: -${rs(m.price)}`, 'good');
     else toast(`${winLine()} ${label} to ${other}: +${rs(m.price)}`, 'good');
   });

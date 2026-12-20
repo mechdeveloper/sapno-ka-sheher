@@ -60,7 +60,7 @@ export function initHud(opts: { openRoom: () => void; openAction: () => void }) 
   end.addEventListener('click', () => {
     const label = inRoom() ? 'End the day' : 'End my story';
     if (!armed) {
-      armed = 1; end.textContent = 'Sure? Tap again'; end.classList.add('warn');
+      armed = 1; end.textContent = inRoom() ? 'Tap again to end the day' : 'Tap again to end my story'; end.classList.add('warn');
       armT = setTimeout(() => { armed = 0; end.classList.remove('warn'); end.textContent = label; }, 4000);
       return;
     }

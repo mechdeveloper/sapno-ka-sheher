@@ -178,3 +178,7 @@ body.intitle .hud,body.intitle .talk,body.intitle .snd,body.intitle #recon{displ
 .reactpop{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);z-index:4;display:flex;gap:4px;padding:6px;border-radius:26px;background:rgba(11,14,38,.95);border:1px solid rgba(255,201,60,.35);max-width:calc(100vw - 24px)}
 .reactpop button{width:44px;height:44px;border-radius:50%;border:0;background:none;font-size:24px;cursor:pointer}.reactpop button:active{background:rgba(255,255,255,.15)}
 body.intitle .react,body.intitle .reactpop{display:none!important}
+
+#endBtn.warn{animation:endpulse 0.9s ease-in-out infinite}
+@keyframes endpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,60,.9)}50%{box-shadow:0 0 0 8px rgba(255,201,60,0)}}
+@media (prefers-reduced-motion:reduce){#endBtn.warn{outline:3px solid var(--gold)}}
