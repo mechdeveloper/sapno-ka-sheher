@@ -22,7 +22,7 @@ const ROLES: RoleId[] = ['raju', 'sunita', 'pappu', 'dolly', 'naya'];
 const PLACES: PlaceId[] = ['andheri', 'csmt', 'marine', 'dharavi', 'bkc'];
 const OPEN_PLACES: PlaceId[] = ['andheri', 'csmt', 'marine'];
 const TIMES: TimeOfDay[] = ['Morning', 'Afternoon', 'Evening', 'Night'];
-const JOB_KINDS = ['chai', 'vadapav', 'ride', 'auto_shift', 'stall_shift', 'cast_extra', 'bun_maska', 'walk', 'act'];
+const JOB_KINDS = ['chai', 'vadapav', 'ride', 'auto_shift', 'stall_shift', 'cast_extra', 'bun_maska', 'walk', 'act', 'travel'];
 const SELLER_ROLE: Partial<Record<OfferKind, RoleId>> = { chai: 'raju', vadapav: 'sunita', ride: 'pappu', audition: 'dolly' };
 
 interface Player {
