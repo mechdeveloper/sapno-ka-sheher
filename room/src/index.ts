@@ -125,7 +125,7 @@ export class Room extends DurableObject<Env> {
   }
   private isOnline(p: Player) { return p.dropAt === null; }
   private info(p: Player): PlayerInfo {
-    return { clientId: p.clientId, name: p.name, role: p.role, place: p.place, isHost: p.clientId === this.s.hostId, online: this.isOnline(p), stats: { ...p.stats }, pos: p.pos } as PlayerInfo;
+    return { clientId: p.clientId, name: p.name, role: p.role, place: p.place, isHost: p.clientId === this.s.hostId, online: this.isOnline(p), stats: { ...p.stats }, pos: p.pos, x: p.pos?.x, z: p.pos?.z, heading: p.pos?.heading } as PlayerInfo;
   }
   private roster() {
     const list = Object.values(this.s.players).sort((a, b) => a.joinedAt - b.joinedAt);
