@@ -88,10 +88,8 @@ export async function act(text: string, ctx: { place: string; timeOfDay: string;
       }
     } catch { /* fall through */ }
   }
-  return {
-    narration: `You try it: "${text.slice(0, 80)}". The street watches, a few people smile, and someone tosses a coin. Jugaad successful!`,
-    effects: { money: 50, energy: -5, reputation: 1 }, timeCost: 1, lifeLog: text.slice(0, 80), source: 'fallback',
-  };
+  const f: any = (fallbacks as any).fallbackAct(text, getState());
+  return { narration: f.narration, effects: f.effects || {}, timeCost: num(f.time_cost), lifeLog: f.life_log || text.slice(0, 80), source: 'fallback' };
 }
 
 const DEFAULT_EVENT = { title: 'Chai break', text: 'The whole street stops for chai. Free cutting chai for everyone for two minutes!', effects: { kind: 'free_chai', seconds: B.room.eventDurationSec } as EventEffect };
