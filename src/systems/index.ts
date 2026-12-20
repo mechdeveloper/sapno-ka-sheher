@@ -83,6 +83,8 @@ function setPlace(place: PlaceId, announce: boolean) {
 // ------------------------------------------------------------------ game flow
 
 export function newGame(demoMode: boolean) {
+  // A solo game must not stay attached to a room: net leaves (closes the socket, clears sapno.room.<cid>), world drops remote avatars.
+  if (getState().roomCode || getState().netStatus !== 'off') { resuming = false; bus.emit('room.leave', {}); }
   const prev = getState().place;
   resetState(!!demoMode);
   chatLog.length = 0; incomingById.clear(); sentOffers.length = 0;
