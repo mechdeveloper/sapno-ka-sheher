@@ -425,6 +425,9 @@ export class Room extends DurableObject<Env> {
       if (!OPEN_PLACES.includes(m.dest as PlaceId)) return fail('Pick a place to go');
       dest = m.dest;
     }
+    // Apply any active city event now, so the card shows exactly what will be charged.
+    if (m.kind === 'chai' && this.activeEffect('free_chai', me.role)) price = 0;
+    else if (m.kind !== 'audition') price = clamp(Math.round(price! * this.activeMultiplier(me.role)), 1, 5000);
     if (this.s.offers.some((o) => o.to === to.clientId)) return fail('They are busy with another offer');
     if (this.s.offers.filter((o) => o.from === me.clientId).length >= 3) return fail('Too many open offers');
     const offer: Offer = { id, from: me.clientId, to: to.clientId, kind: m.kind, price, dest, expires: Date.now() + OFFER_TTL_MS, stage: 'pending' };
@@ -462,9 +465,7 @@ export class Room extends DurableObject<Env> {
     }
 
     // chai / vadapav / ride: the answering player is the buyer
-    let price = o.price;
-    if (o.kind === 'chai' && this.activeEffect('free_chai', seller.role)) price = 0;
-    else price = clamp(Math.round(price * this.activeMultiplier(seller.role)), 1, 5000);
+    const price = o.price; // already includes any city event multiplier (applied when the offer was made)
     if (me.stats.money < price) return this.decline(o, 'Not enough money');
     const effects: Effects = { money: -price };
     if (o.kind === 'chai') effects.energy = 10;
