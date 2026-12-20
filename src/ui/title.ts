@@ -50,7 +50,7 @@ export function initTitle() {
   }
 
   const q = new URLSearchParams(location.search).get('room');
-  if (q && /^[A-Za-z]{4}$/.test(q)) showPicker(q.toUpperCase(), false); else home();
+  if (q && /^[A-Za-z0-9]{4,6}$/.test(q)) showPicker(q.toUpperCase(), false); else home();
 }
 
 function home(err = '') {
@@ -66,10 +66,10 @@ function home(err = '') {
 <label class="demo"><input type="checkbox" id="tDemo"> Demo mode (income x3)</label></div>`;
   $('tCreate').addEventListener('click', () => { bus.emit('room.create', {}); showPicker(st().roomCode || makeCode(), true); });
   const code = $('tCode') as HTMLInputElement;
-  code.addEventListener('input', () => { code.value = code.value.replace(/[^a-zA-Z]/g, '').toUpperCase(); });
+  code.addEventListener('input', () => { code.value = code.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(); });
   $('tJoin').addEventListener('submit', (e) => {
     e.preventDefault();
-    if (code.value.length !== 4) { $('tErr').textContent = 'Code 4 letters ka hota hai, jaise CHAI.'; code.focus(); return; }
+    if (code.value.length < 4) { $('tErr').textContent = 'Code kam se kam 4 akshar ka hota hai, jaise CHAI.'; code.focus(); return; }
     showPicker(code.value.toUpperCase(), false);
   });
   $('tSolo').addEventListener('click', () => {
