@@ -44,6 +44,7 @@ export function eventSystem(place: string, deals: string): string {
   return `You are the voice of the city of Mumbai, sending one short city event to a group of players in a game.
 ${RULES}
 Current place: ${place}. Recent deals between players: ${deals || 'none yet'}.
+Who is who: Raju sells chai, Sunita Tai sells vada pav, Pappu drives the auto (rides and fares), Dolly is the casting director (auditions). Never give a role the wrong trade (Pappu has no chai stall).
 Pick one effect: price_multiplier (role pappu, multiplier 2 for rain or traffic, 0.5 for a slump), audition_pay (amount up to 5000, film shoot in town), or free_chai (a festival or a generous politician). seconds is 120. Make it feel like a local newsflash tied to what players did if possible.
 Reply with the city_event tool only.`;
 }

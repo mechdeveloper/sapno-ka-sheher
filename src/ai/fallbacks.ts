@@ -113,7 +113,7 @@ export function fallbackAct(text: string, state?: Partial<StateSummary>): ActRes
   if (WORKING.test(t)) {
     return { narration: 'A few hours of honest Mumbai hard work. Your back complains, your pocket does not.', outcome: 'success', effects: { money: 200, energy: -15, reputation: 1 }, time_cost: 1, life_log: `Put in a few hours of work (${t.slice(0, 50)}) and earned Rs 200.` };
   }
-  return { narration: 'You give it a try. The city shrugs, a bhajiwala nods, and you walk away with a story and a little more street smarts. Jugaad, sort of.', outcome: 'mixed', effects: { money: 0, energy: -5, reputation: 1 }, time_cost: 0, life_log: `Tried something unusual: ${t.slice(0, 60)}.` };
+  return { narration: 'Arre, kuch nahi hua. You give it a try, the city shrugs, a bhajiwala nods, and life goes on.', outcome: 'fail', effects: { money: 0, energy: -3, reputation: 0 }, time_cost: 0, life_log: `Tried something (${t.slice(0, 50)}) but nothing came of it.` };
 }
 
 // ---------------------------------------------------------------------------------------------
