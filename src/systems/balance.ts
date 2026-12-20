@@ -14,8 +14,13 @@ export const BALANCE = {
   bunMaska: { money: -40, energy: 20 },
   walk: { energy: 15, reputation: 2 },
 
-  ride: { floorFare: 90 },                       // Pappu's hidden lowest fare
+  ride: { floorFare: 90, defaultFare: 130, timeSlots: 0 },                       // Pappu's hidden lowest fare
   price: { min: 1, max: 5000 },
+  startPlace: 'andheri',
+  startTime: 'Morning',
+  openPlaces: ['andheri', 'csmt', 'marine'],
+  logMax: 40,
+  roomCodeAlphabet: 'ABCDEFGHJKMNPQRSTUVWXYZ',
 
   // Claude reply clamps (applied before anything touches state)
   clamp: {
