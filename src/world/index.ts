@@ -13,6 +13,7 @@ import { mountCityMap, initCityMap } from './cityMap';
 import { bus } from '../types/events';
 import { setTimeOfDay } from './timeOfDay';
 import { initRemote, updateRemotes, updateBubbles2 } from './remote';
+import { installProbe } from './probe';
 import { setPerformanceMode, isPhone, samplePerf } from './perf';
 
 export { cycleTime, toggleRain, setTimeOfDay } from './timeOfDay';
@@ -22,6 +23,7 @@ export { setPerformanceMode, isPerformanceMode, togglePerformanceMode, isPhone }
 // Call after the UI markup is mounted. The construction order below is the concept's order:
 // it fixes the random-number sequence, so the city looks exactly the same.
 export function initWorld(dialogue: any) {
+  installProbe();
   mountCanvas(); mountMini(); mountCityMap();
   createNpcs(dialogue);
   createStalls();

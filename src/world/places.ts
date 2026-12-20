@@ -12,9 +12,9 @@ bkc:{name:'BKC',x:118,y:150,pal:[0x24344d,0x2e4a5c,0x1f2a44],h:[22,40],shops:[['
 andheri:{name:'Andheri West',x:70,y:70,pal:[0xd98b6b,0x7fb0a8,0xe3cf9e,0xc0809e,0x7f93c4,0xa8a35e,0xd4a072,0x9ec7d9],h:[7,16],shops:[['Raju Chai Centre','राजू चाय','#7a1f2b','#FFC93C'],['Shree Vada Pav','श्री वडा पाव','#F2A541','#1B1F3B'],['Laxmi Kirana','लक्ष्मी किराना','#1E6F8C','#F4F1EA'],['Mobile Repair','मोबाइल रिपेयर','#2b2b2b','#5DCAA5'],['Bombay Tailors','बॉम्बे टेलर्स','#5a3a7a','#F4F1EA'],['Sai Medical','साई मेडिकल','#0f6e56','#F4F1EA'],['Irani Cafe','ईरानी कैफ़े','#3b2a1f','#FFC93C'],['Film Studio Gate','फ़िल्म स्टूडियो','#1B1F3B','#ff7ab0']],bulbs:true,bridge:true,locals:true}};
 const winGeo=new THREE.PlaneGeometry(0.9,1.1);const o3=new THREE.Object3D();
 export function buildPlace(key){W.place=key;const P=PLACES[key];G.clear();W.winData=[];W.bulbData=[];W.lamps=[];W.wetMats=[];W.seed=key.length*97+11;
-const gm=M(0x20252f,{roughness:.12,metalness:.35});W.wetMats.push(gm);W.ground=box(160,0.2,100,gm,0,-0.1,0);box(9.6,0.25,88,M(0x23272f,{roughness:.5}),0,0.01,0);
-const sw=M(0x3a3d46,{roughness:.8});for(const x of[-32.4,32.4])box(55.2,0.25,2.4,sw,x,0.02,-3.6);if(!P.sea)for(const x of[-32.4,32.4])box(55.2,0.25,2.4,sw,x,0.02,3.6);
-for(let i=0;i<14;i++){const pm=M(0x0b0f1c,{roughness:.02,metalness:.9});const p=new THREE.Mesh(new THREE.CircleGeometry(0.6+rnd()*1.4,20),pm);p.rotation.x=-Math.PI/2;p.position.set(-45+rnd()*90,0.03,-2+rnd()*4);p.userData.puddle=true;G.add(p)}
+const gm=M(0x20252f,{roughness:.12,metalness:.35});W.wetMats.push(gm);W.ground=box(160,0.2,100,gm,0,-0.1,0);W.ground.name='ground-base';box(9.6,0.25,88,M(0x23272f,{roughness:.5}),0,0.01,0).name='road-cross';
+const sw=M(0x3a3d46,{roughness:.8});for(const x of[-32.4,32.4])box(55.2,0.25,2.4,sw,x,0.02,-3.6).name='sidewalk-n';if(!P.sea)for(const x of[-32.4,32.4])box(55.2,0.25,2.4,sw,x,0.02,3.6).name='sidewalk-s';
+for(let i=0;i<14;i++){const pm=M(0x1a2540,{roughness:.05,metalness:.35});const p=new THREE.Mesh(new THREE.CircleGeometry(0.6+rnd()*1.4,20),pm);p.rotation.x=-Math.PI/2;p.position.set(-45+rnd()*90,0.03,-2+rnd()*4);p.userData.puddle=true;p.name='puddle';G.add(p)}
 let si=0;W.shopMeshes=[];
 function building(P,axis,side,u0,w){const h=P.h[0]+rnd()*(P.h[1]-P.h[0]),d=7,fz=side*4.79;
 const pos=(u:number,y:number,off:number):[number,number,number]=>axis==='x'?[u,y,fz-side*off]:[fz-side*off,y,u];
@@ -41,7 +41,7 @@ if(P.bulbs){const bc=[0xffc93c,0xff5a8a,0x5ad8ff,0x9dff6a];for(let x=-44;x<=44;x
 W.bm=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),Math.max(1,W.bulbData.length));
 W.bulbData.forEach((b,i)=>{o3.position.set(...(b.p as [number,number,number]));o3.rotation.set(0,0,0);o3.updateMatrix();W.bm.setMatrixAt(i,o3.matrix)});W.bm.visible=W.bulbData.length>0;G.add(W.bm);
 for(let x=-50;x<=50;x+=20){box(.18,7,.18,M(0x222222),x,3.5,-4.4);box(1.6,.15,.3,M(0x222222),x,7,-3.7);box(.6,.2,.4,glow(0xffd27a,2.5),x+.7,6.85,-3.6);const pl=new THREE.PointLight(0xffb45a,12,14,1.7);pl.position.set(x+.7,6.5,-2.8);G.add(pl);W.lamps.push(pl)}
-if(P.sea){const sea=new THREE.Mesh(new THREE.PlaneGeometry(120,80),M(0x1E4F6C,{roughness:.1,metalness:.6}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-.4,44);G.add(sea);W.wetMats.push(sea.material);
+if(P.sea){const sea=new THREE.Mesh(new THREE.PlaneGeometry(120,80),M(0x1E4F6C,{roughness:.1,metalness:.6}));sea.name='sea';sea.rotation.x=-Math.PI/2;sea.position.set(0,-.4,44);G.add(sea);W.wetMats.push(sea.material);
 box(120,.9,.25,M(0xd9d2c0),0,.45,5);for(let i=0;i<40;i++){const tp=new THREE.Mesh(new THREE.TetrahedronGeometry(.7),M(0x8a857a,{roughness:.9}));tp.position.set(-48+i*2.4+rnd(),.1,6.2+rnd()*1.2);tp.rotation.set(rnd()*3,rnd()*3,rnd()*3);G.add(tp)}
 for(let i=0;i<70;i++){const a=i/69*Math.PI*.9;const bl=new THREE.Mesh(new THREE.SphereGeometry(.18,6,4),glow(0xffd27a,3));bl.position.set(Math.cos(a+.1)*-60+20,.6,Math.sin(a+.1)*30+18);bl.userData.necklace=true;G.add(bl)}}
 if(P.landmark==='csmt'){const st=M(0xc9b28e,{roughness:.8});box(4,12,30,st,50,6,0);box(5,4,8,st,50,14,0);const dome=new THREE.Mesh(new THREE.SphereGeometry(3,20,12,0,Math.PI*2,0,Math.PI/2),M(0x6f8f7a,{roughness:.6}));dome.position.set(50,16,0);G.add(dome);
