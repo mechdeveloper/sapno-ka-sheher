@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { W, G, M, box, glow, rnd, pick } from './ctx';
 import { sign } from './signs';
 import { applyTime } from './timeOfDay';
+import { applyNpcVisibility } from './npcs';
 
 export const PLACES:any={
 csmt:{name:'CSMT & Fort',x:62,y:300,pal:[0xb59a7a,0x9c8468,0xc9b28e,0x8a7560],h:[10,16],shops:[['Fort Book Stall','फोर्ट बुक स्टॉल','#3b2a1f','#FFC93C'],['Bombay Lassi','बॉम्बे लस्सी','#F4F1EA','#7a1f2b'],['Heritage Tours','हेरिटेज टूर्स','#1B1F3B','#F4F1EA'],['Irani Cafe','ईरानी कैफ़े','#3b2a1f','#FFC93C']],bulbs:false,landmark:'csmt'},
@@ -46,5 +47,5 @@ for(let i=0;i<70;i++){const a=i/69*Math.PI*.9;const bl=new THREE.Mesh(new THREE.
 if(P.landmark==='csmt'){const st=M(0xc9b28e,{roughness:.8});box(4,12,30,st,50,6,0);box(5,4,8,st,50,14,0);const dome=new THREE.Mesh(new THREE.SphereGeometry(3,20,12,0,Math.PI*2,0,Math.PI/2),M(0x6f8f7a,{roughness:.6}));dome.position.set(50,16,0);G.add(dome);
 for(const z of[-12,-6,6,12]){const t=new THREE.Mesh(new THREE.ConeGeometry(1,3,8),st);t.position.set(50,13.5,z);G.add(t)}for(const z of[-10,-5,0,5,10])box(.2,3,1.6,glow(0xffd27a,2),47.9,3,z)}
 W.bridgeOn=!!P.bridge;if(P.bridge){box(3,0.6,40,M(0x3a3530),52,6.2,0);for(const z of[-12,0,12])box(1.2,6,1.2,M(0x3a3530),52,3,z)}
-const loc=!!P.locals;[...W.npcObjs,W.cart,W.vstall,...W.parked,...W.idle,W.ball].forEach(o=>o.visible=loc);
+const loc=!!P.locals;[W.cart,W.vstall,...W.parked,...W.idle,W.ball].forEach(o=>o.visible=loc);applyNpcVisibility();
 document.getElementById('placeName').textContent=P.name;applyTime()}

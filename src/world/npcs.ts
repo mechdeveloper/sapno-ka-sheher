@@ -5,13 +5,24 @@ import { person } from './people';
 
 // Bodies, positions and outfits only. Lines, opening words, chips and replies come from src/ai/fallbacks.ts.
 const NPCS:any[]=[
-{id:'raju',name:'Raju',role:'Chaiwala · Andheri station road',col:0xF2A541,pos:[4,0,-3.2],o:{shirt:0xe8e2d0,pants:0x3a3a3a,mustache:true,apron:0x7a1f2b}},
-{id:'tai',name:'Sunita Tai',role:'Vada pav stall · since 1998',col:0xC8414B,pos:[-9,0,3.2],o:{shirt:0x2f8f6f,pants:0x2f8f6f,hair:0x1a1a1a,apron:0xF2A541}},
-{id:'pappu',name:'Pappu',role:'Auto driver · Andheri stand',col:0xF7D21E,pos:[16,0,2.8],o:{shirt:0x9a8a5a,pants:0x6b5e3a,mustache:true,cap:0x111111}}
+{id:'raju',place:'andheri',name:'Raju',role:'Chaiwala · Andheri station road',col:0xF2A541,pos:[4,0,-3.2],o:{shirt:0xe8e2d0,pants:0x3a3a3a,mustache:true,apron:0x7a1f2b}},
+{id:'tai',place:'andheri',name:'Sunita Tai',role:'Vada pav stall · since 1998',col:0xC8414B,pos:[-9,0,3.2],o:{shirt:0x2f8f6f,pants:0x2f8f6f,hair:0x1a1a1a,apron:0xF2A541}},
+{id:'pappu',place:'andheri',name:'Pappu',role:'Auto driver · Andheri stand',col:0xF7D21E,pos:[16,0,2.8],o:{shirt:0x9a8a5a,pants:0x6b5e3a,mustache:true,cap:0x111111}},
+{id:'dolly',place:'andheri',name:'Dolly',role:'Casting director · Film Studio Gate',col:0xE0457B,pos:[-24,0,-3.2],o:{shirt:0x1B1F3B,pants:0x1B1F3B,hair:0x2a1810,scarf:0xE0457B,glasses:true}},
+{id:'farokh',place:'csmt',name:'Farokh uncle',role:'Irani cafe owner · Fort',col:0x8a6a4a,pos:[6,0,-3.2],o:{shirt:0xe8e2d0,pants:0x3a3a3a,hair:0xdddddd,glasses:true,apron:0x3b2a1f}},
+{id:'anjali',place:'marine',name:'Anjali',role:'Aspiring actress · Marine Drive',col:0xC0809E,pos:[8,0,2.6],o:{shirt:0xC0809E,pants:0x5a3a7a,hair:0x1a1a1a,scarf:0xFFC93C}}
 ];
 
+// role -> the NPC it replaces when a player takes that role (Naya has no NPC)
+const ROLE_NPC:any={raju:'raju',sunita:'tai',pappu:'pappu',dolly:'dolly'};
+let taken:any={};
+export function applyNpcVisibility(){
+W.npcObjs.forEach((p:any)=>{const n=p.userData.npc;const role=Object.keys(ROLE_NPC).find(r=>ROLE_NPC[r]===n.id);p.visible=n.place===W.place&&!(role&&taken[role])});
+}
+export function setRolesTaken(t:any){taken=t||{};applyNpcVisibility()}
+
 export function createNpcs(dialogue:any){
-W.npcs=NPCS.map(n=>({...n,...dialogue[n.id]}));
+W.npcs=NPCS.map(n=>({lines:[],open:'',chips:[],replies:[],...n,...dialogue[n.id]}));
 W.npcObjs=W.npcs.map(n=>{const p=person(n.o);p.position.set(...n.pos as [number,number,number]);p.userData.npc=n;S.add(p);return p});
 }
 
@@ -32,7 +43,7 @@ export function initLabels(){
 document.getElementById('lay').innerHTML=W.npcs.map(n=>`<div class="name" id="n-${n.id}">${n.name}</div><div class="bub" id="b-${n.id}" style="display:none"></div>`).join('');
 }
 
-const proj=(p:any,el:any)=>{const s=p.clone().project(C);const vis=s.z<1&&Math.abs(s.x)<1.05&&s.y<1.05&&s.y>-1.05;el.style.display=vis?'block':'none';el.style.left=(s.x*.5+.5)*innerWidth+'px';el.style.top=((-s.y*.5+.5)*innerHeight)+'px';return vis};
+export const proj=(p:any,el:any)=>{const s=p.clone().project(C);const vis=s.z<1&&Math.abs(s.x)<1.05&&s.y<1.05&&s.y>-1.05;el.style.display=vis?'block':'none';el.style.left=(s.x*.5+.5)*innerWidth+'px';el.style.top=((-s.y*.5+.5)*innerHeight)+'px';return vis};
 
 // nearest NPC, turning to face the hero, idle breathing, Talk button
 export function updateNearNpcs(t:number){
@@ -46,7 +57,7 @@ talkBtn.style.display=W.near&&!hooks.isOpen()?'block':'none';if(W.near)talkBtn.t
 
 let bubT=0,bubN=0;
 export function updateBubbles(dt:number,t:number){
-bubT-=dt;if(bubT<=0){bubT=3.5;bubN=(bubN+1)%W.npcs.length}
+bubT-=dt;if(bubT<=0){bubT=3.5;for(let k=0;k<W.npcs.length;k++){bubN=(bubN+1)%W.npcs.length;if(W.npcObjs[bubN].visible)break}}
 W.npcObjs.forEach((p:any,i:number)=>{const n=p.userData.npc;const nm=document.getElementById('n-'+n.id),bb=document.getElementById('b-'+n.id);const vis=p.visible&&proj(tmp.set(p.position.x,2.55,p.position.z),nm);if(!p.visible)nm.style.display='none';
-const d=p.position.distanceTo(W.hero.position);if(vis&&p.visible&&i===bubN&&d<16&&!hooks.isOpen()){bb.textContent=n.lines[Math.floor(t/3.5)%n.lines.length];proj(tmp.set(p.position.x,2.95,p.position.z),bb)}else bb.style.display='none'});
+const d=p.position.distanceTo(W.hero.position);if(vis&&p.visible&&i===bubN&&d<16&&!hooks.isOpen()){if(!n.lines.length){bb.style.display='none';return}bb.textContent=n.lines[Math.floor(t/3.5)%n.lines.length];proj(tmp.set(p.position.x,2.95,p.position.z),bb)}else bb.style.display='none'});
 }

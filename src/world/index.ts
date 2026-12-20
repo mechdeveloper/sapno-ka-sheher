@@ -10,8 +10,12 @@ import { initInput, updateHero } from './input';
 import { updateCamera } from './camera';
 import { mountMini, drawMini } from './minimap';
 import { mountCityMap, initCityMap } from './cityMap';
+import { initRemote, updateRemotes } from './remote';
+import { setPerformanceMode, isPhone, samplePerf } from './perf';
 
 export { cycleTime, toggleRain } from './timeOfDay';
+export { showBubble } from './remote';
+export { setPerformanceMode, isPerformanceMode, togglePerformanceMode, isPhone } from './perf';
 
 // Call after the UI markup is mounted. The construction order below is the concept's order:
 // it fixes the random-number sequence, so the city looks exactly the same.
@@ -30,16 +34,23 @@ export function initWorld(dialogue: any) {
   initCityMap();
   initInput();
   buildPlace('andheri');
-  addEventListener('resize', onResize);
+  initRemote();
+  setPerformanceMode(isPhone());
+  addEventListener('resize', onResize); addEventListener('orientationchange', () => setTimeout(onResize, 120));
+  window.visualViewport?.addEventListener('resize', onResize);
+  onResize();
   C.position.set(-9.5, 3.2, 0.2);
   frame();
 }
 
 const clock = new THREE.Clock();
+let lastMs = performance.now();
 function frame() {
+  const nowMs = performance.now(); samplePerf(nowMs - lastMs); lastMs = nowMs;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   updateHero(dt, t);
   updateNearNpcs(t);
+  updateRemotes(dt, t);
   if (!still) {
     updateCrowd(dt, t);
     updateVehicles(dt);

@@ -13,6 +13,9 @@ for(const s of[-1,1])box(.05,.05,.02,M(0x111111),s*.08,2.02,.215,g);
 if(o.mustache)box(.22,.05,.05,M(0x111111),0,1.92,.22,g);
 if(o.cap)box(.5,.1,.5,M(o.cap),0,2.22,0,g);
 if(o.apron)box(.42,.55,.05,M(o.apron),0,1.15,.21,g);
+if(o.scarf)box(.46,.12,.34,M(o.scarf),0,1.72,0,g);
+if(o.pack)box(.4,.5,.2,M(o.pack),0,1.35,-.27,g);
+if(o.glasses)box(.3,.07,.03,M(0x111111),0,2.03,.235,g);
 if(o.umbrella){const u=new THREE.Mesh(new THREE.ConeGeometry(.75,.35,10,1,true),M(o.umbrella,{side:THREE.DoubleSide,roughness:.5}));u.position.y=2.75;u.userData.umb=1;g.add(u);box(.03,.8,.03,M(0x222222),.05,2.3,0,g).userData.umb=1}
 g.userData={legs,arms,phase:rnd()*6};return g}
 export const swing=(p:any,amt:number,t:number)=>{const u=p.userData;u.legs[0].rotation.x=Math.sin(t)*amt;u.legs[1].rotation.x=-Math.sin(t)*amt;u.arms[0].rotation.x=-Math.sin(t)*amt*.8;u.arms[1].rotation.x=Math.sin(t)*amt*.8};
@@ -20,7 +23,7 @@ export const swing=(p:any,amt:number,t:number)=>{const u=p.userData;u.legs[0].ro
 // Crowd with umbrellas. Must run after the NPC bodies and before the idle people (keeps the RNG sequence of the concept).
 export function createCrowd(){
 const ucol=[0x1B1F3B,0xC8414B,0x1E6F8C,0x2b2b2b,0x5a3a7a,0x0f6e56];
-const NC=innerWidth<700?16:34;for(let i=0;i<NC;i++){const p=person({shirt:pick([0xe8e2d0,0x7f93c4,0xd98b6b,0x5DCAA5,0xc0809e,0x9a8a5a]),pants:pick([0x2a2f45,0x3a3a3a,0x6b5e3a]),umbrella:rnd()>.25?pick(ucol):null,hair:0x111111});const ax=rnd()<.3?'z':'x';const lane=pick([-3.9,-3.4,3.4,3.9]);p.userData.walk={ax,u:-44+rnd()*88,lane,dir:rnd()>.5?1:-1,sp:1+rnd()*.8};S.add(p);W.crowd.push(p)}
+const NC=34;for(let i=0;i<NC;i++){const p=person({shirt:pick([0xe8e2d0,0x7f93c4,0xd98b6b,0x5DCAA5,0xc0809e,0x9a8a5a]),pants:pick([0x2a2f45,0x3a3a3a,0x6b5e3a]),umbrella:rnd()>.25?pick(ucol):null,hair:0x111111});const ax=rnd()<.3?'z':'x';const lane=pick([-3.9,-3.4,3.4,3.9]);p.userData.walk={ax,u:-44+rnd()*88,lane,dir:rnd()>.5?1:-1,sp:1+rnd()*.8};S.add(p);W.crowd.push(p)}
 }
 
 // Cricket players, parked watchers. Order matches the concept exactly.
@@ -40,7 +43,9 @@ const hb=new THREE.Mesh(new THREE.BoxGeometry(.45,.5,.25),M(0xC8414B));hb.positi
 const ring=W.ring=new THREE.Mesh(new THREE.RingGeometry(.5,.62,32),new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;hero.add(ring);
 }
 
+let crowdLimit=34;
+export function setCrowdSize(n:number){crowdLimit=n}
 export function updateCrowd(dt:number,t:number){
-for(const p of W.crowd){const w=p.userData.walk;w.u+=w.dir*w.sp*dt;if(w.u>46)w.u=-46;if(w.u<-46)w.u=46;if(w.ax==='x'){p.position.set(w.u,0,w.lane);p.rotation.y=w.dir>0?Math.PI/2:-Math.PI/2}else{p.position.set(w.lane,0,w.u);p.rotation.y=w.dir>0?0:Math.PI}swing(p,.5,t*7*w.sp+p.userData.phase)}
+W.crowd.forEach((p:any,i:number)=>{p.visible=i<crowdLimit;if(!p.visible)return;const w=p.userData.walk;w.u+=w.dir*w.sp*dt;if(w.u>46)w.u=-46;if(w.u<-46)w.u=46;if(w.ax==='x'){p.position.set(w.u,0,w.lane);p.rotation.y=w.dir>0?Math.PI/2:-Math.PI/2}else{p.position.set(w.lane,0,w.u);p.rotation.y=w.dir>0?0:Math.PI}swing(p,.5,t*7*w.sp+p.userData.phase)});
 const bat=W.bat,ball=W.ball;if(bat.visible){const k=(t*.8)%1;ball.position.set(-14-k*6,1+Math.sin(k*Math.PI)*.8,1.6);bat.userData.bat.rotation.x=k>.85?-1.4:0}
 }

@@ -6,7 +6,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { G } from './ctx';
 
 export const R = new THREE.WebGLRenderer({ antialias: true });
-R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.setSize(innerWidth, innerHeight);
+export let pixelCap = 1.75;
+R.setPixelRatio(Math.min(devicePixelRatio, pixelCap)); R.setSize(innerWidth, innerHeight);
+R.domElement.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;display:block';
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
 export const S = new THREE.Scene(); S.background = new THREE.Color(0x141a3d); S.fog = new THREE.FogExp2(0x141a3d, 0.02);
 export const C = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 160);
@@ -25,7 +27,16 @@ export function createComposer() {
   comp.addPass(bloom); comp.addPass(new OutputPass());
 }
 
+export function setPixelCap(cap: number) {
+  pixelCap = cap; R.setPixelRatio(Math.min(devicePixelRatio, cap));
+  if (comp) comp.setPixelRatio(Math.min(devicePixelRatio, cap));
+  onResize();
+}
+
+// Fill the whole window on any size and orientation: no letterboxing.
 export function onResize() {
-  C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix();
-  R.setSize(innerWidth, innerHeight); comp.setSize(innerWidth, innerHeight);
+  const w = innerWidth, h = innerHeight;
+  C.aspect = w / h; C.updateProjectionMatrix();
+  R.setSize(w, h, false); if (comp) comp.setSize(w, h);
+  if (bloom) bloom.resolution.set(w, h);
 }
