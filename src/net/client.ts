@@ -38,13 +38,15 @@ export const isInRoom = () => status === 'online' || status === 'reconnecting' |
 export const getRoomCode = () => code;
 
 const savedKey = () => `sapno.room.${getClientId()}`;
-function saveRoom() { try { localStorage.setItem(savedKey(), JSON.stringify({ code, name: joinInfo?.name, role: joinInfo?.role })); } catch { /* ignore */ } }
+function saveRoom() { try { localStorage.setItem(savedKey(), JSON.stringify({ code, name: joinInfo?.name, role: joinInfo?.role, at: Date.now() })); } catch { /* ignore */ } }
 function clearSaved() { try { localStorage.removeItem(savedKey()); } catch { /* ignore */ } }
 /** The room this clientId was last in, for rejoin after a reload. Cleared on leave, reject and give-up. */
 export function getSavedRoom(): { code: string; name: string; role: RoleId } | null {
   try {
     const o = JSON.parse(localStorage.getItem(savedKey()) || 'null');
-    return o && o.code && o.name && o.role ? o : null;
+    if (!o || !o.code || !o.name || !o.role) return null;
+    if (o.at && Date.now() - o.at > 6 * 3600_000) { clearSaved(); return null; } // a day is over long before this
+    return o;
   } catch { return null; }
 }
 
@@ -169,6 +171,17 @@ export function initNet() {
     connect();
   });
   bus.on('room.leave', leave);
+
+  // Phone screen lock or a network change: reconnect at once instead of waiting for the backoff timer.
+  const wake = () => {
+    if (!wantOnline || !code || !joinInfo) return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    clearTimeout(retryTimer); attempts = 0;
+    connect();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  window.addEventListener('pageshow', wake);
+  window.addEventListener('online', wake);
   bus.on('room.peek', ({ code: c }) => {
     const w = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (w) peek(w);
@@ -186,7 +199,12 @@ export function initNet() {
       send({ type: 'pos', ...p });
     }
   });
-  bus.on('offer.send', (o) => { send({ type: 'offer', to: o.to, kind: o.kind, price: o.price, dest: o.dest }); });
+  bus.on('offer.send', (o) => {
+    // never drop an offer silently: tell the sender when it could not even leave this device
+    if (!send({ type: 'offer', to: o.to, kind: o.kind, price: o.price, dest: o.dest })) {
+      bus.emit('net.declined', { type: 'declined', offerId: '', reason: status === 'online' ? 'Network busy, try again' : 'Reconnecting, try again in a moment' });
+    }
+  });
   bus.on('offer.answer', (a) => { send({ type: 'answer', offerId: a.offerId, accept: a.accept, line: a.line }); });
   bus.on('audition.score', (a) => { send({ type: 'score', offerId: a.offerId, score: a.score }); });
   bus.on('chat.send', ({ text }) => { send({ type: 'chat', text: String(text).slice(0, 80) }); });

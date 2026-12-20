@@ -47,11 +47,13 @@ interface RoomState {
   eventRequestedAt: number;
   dayOver: boolean;
   offerSeq: number;
+  tag: string; // random per room instance so offer ids never repeat across rooms or resets
 }
 
 const freshState = (): RoomState => ({
   players: {}, hostId: null, timeOfDay: 'Morning', offers: [], deals: [], effects: [],
   nextEventAt: 0, nextTimeAt: 0, eventRequestedAt: 0, dayOver: false, offerSeq: 0,
+  tag: Math.random().toString(36).slice(2, 6),
 });
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -273,7 +275,7 @@ export class Room extends DurableObject<Env> {
       }
       case 'travel': {
         if (!PLACES.includes(msg.place)) return;
-        me.place = msg.place;
+        me.place = msg.place; me.pos = undefined;
         this.broadcast({ type: 'travel', from: me.clientId, place: msg.place }, me.clientId);
         this.save();
         return;
@@ -390,13 +392,14 @@ export class Room extends DurableObject<Env> {
     this.broadcast({ type: 'pos', from: me.clientId, place: m.place, x, z, heading: h, moving: !!m.moving }, me.clientId);
   }
 
-  private newOfferId() { return `o${++this.s.offerSeq}`; }
+  private newOfferId() { return `o${this.s.tag}${++this.s.offerSeq}`; }
 
   private onOffer(me: Player, m: Extract<ClientMsg, { type: 'offer' }>) {
     const id = this.newOfferId();
     const fail = (reason: string) => this.sendTo(me.clientId, { type: 'declined', offerId: id, reason });
     const to = this.s.players[m.to];
     if (!to || to.clientId === me.clientId || !this.isOnline(to)) return fail('Player not available');
+    if (!this.sockOf(to.clientId)) return fail('Player not connected, try again'); // online flag set but no live socket
     if (SELLER_ROLE[m.kind] !== me.role) return fail('Your role cannot make that offer');
     if (me.place !== to.place) return fail('Not in the same place');
     let price = num(m.price);
@@ -460,7 +463,7 @@ export class Room extends DurableObject<Env> {
     const deal: ServerMsg = { type: 'deal', offerId: o.id, from: o.from, to: o.to, kind: o.kind, price, effects, ledger: this.ledger() };
     this.sendTo(o.from, deal); this.sendTo(o.to, deal);
     if (o.kind === 'ride' && o.dest) {
-      me.place = o.dest; seller.place = o.dest;
+      me.place = o.dest; seller.place = o.dest; me.pos = undefined; seller.pos = undefined;
       this.broadcast({ type: 'travel', from: me.clientId, place: o.dest });
       this.broadcast({ type: 'travel', from: seller.clientId, place: o.dest });
       this.advanceTime();
