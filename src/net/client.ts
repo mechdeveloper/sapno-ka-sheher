@@ -37,6 +37,17 @@ export function getClientId(): string {
 export const isInRoom = () => status === 'online' || status === 'reconnecting' || status === 'connecting';
 export const getRoomCode = () => code;
 
+const savedKey = () => `sapno.room.${getClientId()}`;
+function saveRoom() { try { localStorage.setItem(savedKey(), JSON.stringify({ code, name: joinInfo?.name, role: joinInfo?.role })); } catch { /* ignore */ } }
+function clearSaved() { try { localStorage.removeItem(savedKey()); } catch { /* ignore */ } }
+/** The room this clientId was last in, for rejoin after a reload. Cleared on leave, reject and give-up. */
+export function getSavedRoom(): { code: string; name: string; role: RoleId } | null {
+  try {
+    const o = JSON.parse(localStorage.getItem(savedKey()) || 'null');
+    return o && o.code && o.name && o.role ? o : null;
+  } catch { return null; }
+}
+
 function setStatus(s: typeof status) {
   if (s === status) return;
   status = s;
@@ -82,7 +93,7 @@ function connect() {
     clearInterval(pingTimer);
     if (!wantOnline) return;
     if (!firstDropAt) firstDropAt = Date.now();
-    if (Date.now() - firstDropAt > GIVE_UP_MS) { wantOnline = false; firstDropAt = 0; setStatus('off'); return; }
+    if (Date.now() - firstDropAt > GIVE_UP_MS) { wantOnline = false; firstDropAt = 0; clearSaved(); setStatus('off'); return; }
     setStatus('reconnecting');
     const delay = Math.min(8000, 500 * 2 ** attempts++) + Math.random() * 300;
     retryTimer = setTimeout(connect, delay);
@@ -92,11 +103,11 @@ function connect() {
 
 function dispatch(m: ServerMsg) {
   switch (m.type) {
-    case 'welcome': attempts = 0; firstDropAt = 0; setStatus('online'); bus.emit('net.welcome', m); break;
+    case 'welcome': saveRoom(); attempts = 0; firstDropAt = 0; setStatus('online'); bus.emit('net.welcome', m); break;
     case 'reject':
       wantOnline = false; clearTimers();
       try { ws?.close(); } catch { /* ignore */ }
-      ws = null; code = '';
+      ws = null; code = ''; clearSaved();
       setStatus('off');
       bus.emit('net.reject', { reason: m.reason });
       break;
@@ -121,6 +132,7 @@ function dispatch(m: ServerMsg) {
 function leave() {
   wantOnline = false; clearTimers();
   const sock = ws; ws = null;
+  clearSaved();
   try { sock?.close(4000, 'leave'); } catch { /* ignore */ }
   code = ''; joinInfo = null; attempts = 0; firstDropAt = 0;
   setStatus('off');

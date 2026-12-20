@@ -28,6 +28,7 @@ const SELLER_ROLE: Partial<Record<OfferKind, RoleId>> = { chai: 'raju', vadapav:
 interface Player {
   clientId: string; name: string; role: RoleId; place: PlaceId; stats: Stats;
   joinedAt: number; dropAt: number | null; log: string[]; lastJobAt: number;
+  pos?: { x: number; z: number; heading: number };
 }
 interface Offer {
   id: string; from: string; to: string; kind: OfferKind; price: number; dest?: PlaceId;
@@ -115,7 +116,7 @@ export class Room extends DurableObject<Env> {
   }
   private isOnline(p: Player) { return p.dropAt === null; }
   private info(p: Player): PlayerInfo {
-    return { clientId: p.clientId, name: p.name, role: p.role, place: p.place, isHost: p.clientId === this.s.hostId, online: this.isOnline(p), stats: { ...p.stats } };
+    return { clientId: p.clientId, name: p.name, role: p.role, place: p.place, isHost: p.clientId === this.s.hostId, online: this.isOnline(p), stats: { ...p.stats }, pos: p.pos } as PlayerInfo;
   }
   private roster() {
     const list = Object.values(this.s.players).sort((a, b) => a.joinedAt - b.joinedAt);
@@ -382,7 +383,10 @@ export class Room extends DurableObject<Env> {
   private onPos(me: Player, m: Extract<ClientMsg, { type: 'pos' }>) {
     const x = num(m.x), z = num(m.z), h = num(m.heading);
     if (x === null || z === null || h === null || !PLACES.includes(m.place)) return;
-    if (me.place !== m.place) { me.place = m.place; void this.ctx.storage.put('s', this.s); }
+    const placeChanged = me.place !== m.place;
+    me.place = m.place;
+    me.pos = { x, z, heading: h };
+    if (placeChanged || !m.moving) void this.ctx.storage.put('s', this.s); // persist when stopping, not every step
     this.broadcast({ type: 'pos', from: me.clientId, place: m.place, x, z, heading: h, moving: !!m.moving }, me.clientId);
   }
 
