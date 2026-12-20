@@ -158,15 +158,15 @@ On by default on phones (width under 700 px or `navigator.hardwareConcurrency` o
 - [x] Concept world running from the Vite app, deployed on Pages, smooth on a phone in performance mode
 - [x] Create / Join / Solo, room code + QR, role picker with taken roles greyed
 - [x] Up to 8 players see each other move with name tags; chat bubbles
-- [ ] Sell chai, sell vada pav, offer ride, audition between players, money server-side
-- [ ] Unclaimed roles stay Claude NPCs; city events every 3 minutes
+- [x] Sell chai, sell vada pav, offer ride, audition between players, money server-side
+- [x] Unclaimed roles stay Claude NPCs; city events every 3 minutes
 - [x] Group Sapno Times on End the day
-- [ ] Title screen and arrival prompt with 3 chips
-- [ ] HUD: money, energy, reputation, time of day, players in the room, End my story (solo) / End the day (host)
+- [x] Title screen and arrival prompt with 3 chips
+- [x] HUD: money, energy, reputation, time of day, players in the room, End my story (solo) / End the day (host)
 - [x] Claude chat with unclaimed NPCs (Raju, Sunita Tai, Pappu, Dolly) and Farokh uncle and Anjali, with offers that change stats
-- [ ] Action box through `/act`
+- [x] Action box through `/act`
 - [x] Travel by city map with the "Agli station" screen
-- [ ] The Sapno Times written by Claude, template as offline fallback
+- [x] The Sapno Times written by Claude, template as offline fallback
 - [ ] Sound layer
 - [x] `/gate` and `/playthrough` pass
 
