@@ -10,10 +10,12 @@ import { initInput, updateHero } from './input';
 import { updateCamera } from './camera';
 import { mountMini, drawMini } from './minimap';
 import { mountCityMap, initCityMap } from './cityMap';
+import { bus } from '../types/events';
+import { setTimeOfDay } from './timeOfDay';
 import { initRemote, updateRemotes } from './remote';
 import { setPerformanceMode, isPhone, samplePerf } from './perf';
 
-export { cycleTime, toggleRain } from './timeOfDay';
+export { cycleTime, toggleRain, setTimeOfDay } from './timeOfDay';
 export { showBubble } from './remote';
 export { setPerformanceMode, isPerformanceMode, togglePerformanceMode, isPhone } from './perf';
 
@@ -35,6 +37,11 @@ export function initWorld(dialogue: any) {
   initInput();
   buildPlace('andheri');
   initRemote();
+  bus.on('time.advance', e => setTimeOfDay(e.timeOfDay));
+  bus.on('net.time', e => setTimeOfDay(e.timeOfDay));
+  bus.on('net.welcome', e => setTimeOfDay(e.timeOfDay));
+  bus.on('game.new', () => setTimeOfDay('Morning'));
+  bus.on('perf.set', e => setPerformanceMode(e.on));
   setPerformanceMode(isPhone());
   addEventListener('resize', onResize); addEventListener('orientationchange', () => setTimeout(onResize, 120));
   window.visualViewport?.addEventListener('resize', onResize);

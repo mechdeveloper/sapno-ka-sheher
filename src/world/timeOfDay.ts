@@ -17,6 +17,7 @@ G.traverse((o:any)=>{if(o.userData.necklace)o.visible=!day;if(o.userData.puddle)
 W.wetMats.forEach(m=>{m.roughness=W.rainOn?.12:.85;m.metalness=W.rainOn?.35:.05});
 S.traverse((o:any)=>{if(o.userData.umb)o.visible=W.rainOn});W.rain.visible=W.rainOn;
 bloom.strength=T.bloom;R.toneMappingExposure=T.exp;
-document.getElementById('timeBtn').textContent='Day 3 · '+T.k;document.getElementById('rainBtn').textContent=W.rainOn?'Monsoon: on':'Monsoon: off'}
+document.getElementById('rainBtn').textContent=W.rainOn?'Monsoon: on':'Monsoon: off'}
+export function setTimeOfDay(k:string){const i=TIMES.findIndex(t=>t.k===k);if(i>=0&&i!==W.ti){W.ti=i;applyTime()}}
 export function cycleTime(){W.ti=(W.ti+1)%TIMES.length;applyTime()}
 export function toggleRain(){W.rainOn=!W.rainOn;applyTime()}
