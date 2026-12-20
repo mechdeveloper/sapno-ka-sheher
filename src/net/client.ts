@@ -140,9 +140,12 @@ function leave() {
   setStatus('off');
 }
 
+const peeking = new Set<string>();
 function peek(c: string) {
+  if (peeking.has(c)) return; // one read-only socket per code at a time
+  peeking.add(c);
   const sock = new WebSocket(`${ROOM_URL}/room/${c}`);
-  const done = () => { clearTimeout(t); try { sock.close(); } catch { /* ignore */ } };
+  const done = () => { peeking.delete(c); clearTimeout(t); try { sock.close(); } catch { /* ignore */ } };
   const t = setTimeout(done, 15_000);
   sock.onopen = () => { try { sock.send(JSON.stringify({ type: 'peek' })); } catch { done(); } };
   sock.onmessage = (ev) => {
