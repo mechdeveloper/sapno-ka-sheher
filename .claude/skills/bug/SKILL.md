@@ -11,10 +11,10 @@ Bug report: $ARGUMENTS
 
 ## 1. Structure it
 Write out:
-- **Steps** to reproduce (numbered, specific: screen size, district, time slot, what was tapped or typed).
+- **Steps** to reproduce (numbered, specific: screen size, place, time of day, solo or room, what was tapped or typed).
 - **Expected** result.
 - **Actual** result (include any console error text from the report).
-- **Owning folder:** decide from the "Folder ownership" rules in CLAUDE.md. Examples: stats or jobs: src/systems; scenes, map, camera, input, train: src/core or src/scenes; HUD, menus, effects, sound: src/ui, src/fx, src/audio; Claude replies, prompts, Worker: src/ai or worker; shapes of data: src/types (lead only); layout rules: src/core/layout.ts (lead only).
+- **Owning folder:** decide from the "Folder ownership" table in CLAUDE.md. Examples: 3D scene, avatars, camera, input, minimap, city map, lighting, train: src/world; stats, time, offers applied to state, save/load, test hooks: src/systems; HUD, title, chat sheet, cards, newspaper layout, sound: src/ui or src/audio; Claude replies, prompts, personas, fallbacks, sapno-gm Worker: src/ai or worker; WebSocket, rooms, roles, server-side money, sapno-room Worker: src/net or room; shapes of data, event bus, wiring in main.ts, config: lead (src/types, src/main.ts).
 
 If the report is too vague to write steps or find an owner, ask one short question instead of guessing.
 

@@ -23,10 +23,10 @@ If either fails, **stop here**. Do not start the server, do not open the browser
 For each size in this order: **1920x1080, 1440x900, 844x390, 390x844**:
 1. `browser_resize` to the size.
 2. `browser_navigate` to `http://localhost:5173` (reload so the page boots at that size).
-3. `browser_wait_for` about 2 seconds so the first scene renders.
+3. `browser_wait_for` about 3 seconds so the 3D scene renders.
 4. `browser_take_screenshot` and look at it.
 5. `browser_console_messages` (errors only) and collect them.
-6. Judge the size PASS or FAIL. FAIL if: any console error, a blank or black screen, letterbox bars (the game must fill the whole window), scrollbars, or content cut off or overlapping.
+6. Judge the size PASS or FAIL. FAIL if: any console error, a blank or black canvas, letterbox bars (the 3D canvas must fill the whole window), scrollbars, or HUD and other HTML UI cut off or overlapping. Also resize the window mid-session (e.g. 1440x900 to 390x844) and check the canvas and UI re-layout.
 
 Take screenshots with the Playwright tool only. Do not move or write files.
 

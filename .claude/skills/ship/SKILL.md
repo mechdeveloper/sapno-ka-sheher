@@ -11,11 +11,12 @@ Summary from the caller (may be empty): $ARGUMENTS
 
 ## 1. Work out whose folders you commit
 Read the "Folder ownership" section of CLAUDE.md. The caller is the agent or role you are running as:
-- engine-dev: src/core and src/scenes, except src/core/layout.ts
+- engine-dev: src/world
 - systems-dev: src/systems
 - ai-gamemaster: src/ai and worker
-- ui-polish: src/ui, src/fx, src/audio
-- lead (the main session, or anyone not an agent): src/types, src/core/layout.ts, CLAUDE.md, .claude, docs and root config files
+- ui-polish: src/ui and src/audio
+- netcode-dev: src/net and room
+- lead (the main session, or anyone not an agent): src/types, src/main.ts, index.html, CLAUDE.md, .claude, docs and root config files (package.json, tsconfig, vite config, wrangler config)
 
 If you cannot tell which role you are, ask rather than guess.
 
