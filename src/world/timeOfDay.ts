@@ -15,7 +15,7 @@ W.winData.forEach((w,i)=>{if(day)c.set(w.lit?0x9fb4c8:0x3e4c64);else c.set(w.c).
 W.bulbData.forEach((b,i)=>{c.set(b.c).multiplyScalar(T.bulb);W.bm.setColorAt(i,c)});if(W.bm.instanceColor)W.bm.instanceColor.needsUpdate=true;
 W.lamps.forEach(l=>l.intensity=12*T.lamp);
 G.traverse((o:any)=>{if(o.userData.necklace)o.visible=!day;if(o.userData.puddle)o.visible=W.rainOn;if(o.material&&o.material.map)o.material.color.set(day?0xffffff:0xbbbbbb)});
-W.wetMats.forEach(m=>{m.roughness=W.rainOn?.12:.85;m.metalness=W.rainOn?.35:.05});
+W.wetMats.forEach(m=>{m.roughness=W.rainOn?.12:.85;m.metalness=W.rainOn?.35:.05});if(W.ground){W.ground.material.roughness=W.rainOn?.12:.5;W.ground.material.metalness=W.rainOn?.35:0}
 S.traverse((o:any)=>{if(o.userData.umb)o.visible=W.rainOn});W.rain.visible=W.rainOn;
 bloom.strength=T.bloom;R.toneMappingExposure=T.exp;
 document.getElementById('rainBtn').textContent=W.rainOn?'Monsoon: on':'Monsoon: off'}
