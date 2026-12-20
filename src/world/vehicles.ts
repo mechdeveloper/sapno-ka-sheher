@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { W, M, box, glow } from './ctx';
+import { W, M as M0, box, glow } from './ctx';
+// vehicle materials get a small emissive (25% of the base colour) so no face renders black
+const M=(c:any,o:any={})=>M0(c,{emissive:c,emissiveIntensity:.25,...o});
 import { S } from './renderer';
 
 // Vehicles are built in the concept's order: parked autos, bus, taxi, dog, three moving autos.

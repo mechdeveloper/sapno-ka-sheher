@@ -142,10 +142,15 @@ export function updateRemotes(dt: number, t: number) {
     }
     a.root.rotation.y += angDiff(a.root.rotation.y, h) * Math.min(1, dt * 10);
     swing(a.root, moving ? .6 : 0, t * 9);
-    // cap the on-screen height of tag and badge (px), whatever the distance to the camera
-    const d = Math.max(.5, a.root.position.distanceTo(C.position));
-    const pxToWorld = d * 2 * Math.tan(C.fov * Math.PI / 360) / Math.max(1, R.domElement.clientHeight);
+    // cap the on-screen height of tag and badge (px). Uses view-space depth, not distance, so an
+    // avatar beside or near the camera is clamped correctly; hidden when closer than 1 m or behind it.
+    const viewH = Math.max(1, R.domElement.clientHeight), tanH = Math.tan(C.fov * Math.PI / 360);
     for (const ch of a.root.children) if (ch.isSprite) {
+      tmp.set(a.root.position.x, ch.position.y, a.root.position.z).applyMatrix4(C.matrixWorldInverse);
+      const depth = -tmp.z;
+      if (depth < 1) { ch.visible = false; continue; }
+      ch.visible = true;
+      const pxToWorld = depth * 2 * tanH / viewH;
       const [bx, by] = ch.userData.base;
       const hpx = Math.min(26, Math.max(12, by / pxToWorld));
       const k = Math.min(hpx * pxToWorld / by, 120 * pxToWorld / bx);
