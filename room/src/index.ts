@@ -17,6 +17,13 @@ const SCORE_TTL_MS = 60_000;
 const DROP_GRACE_MS = 60_000;
 const EVENT_EVERY_MS = 3 * 60_000;
 const TIME_EVERY_MS = 4 * 60_000;
+const EVENT_FALLBACK_AFTER_MS = 30_000; // host client never answered event_request: the room picks a scripted event
+const FALLBACK_EVENTS: { title: string; text: string; effects: EventEffect }[] = [
+  { title: 'Monsoon hits Andheri', text: 'Heavy rain: rides cost double for 2 minutes.', effects: { kind: 'price_multiplier', role: 'pappu', multiplier: 2, seconds: 120 } },
+  { title: 'Film shoot at the Studio Gate', text: 'A big shoot is on: auditions pay Rs 5,000 for 2 minutes.', effects: { kind: 'audition_pay', role: 'dolly', amount: 5000, seconds: 120 } },
+  { title: 'Free chai day', text: 'Raju is feeling generous: chai is free for a minute.', effects: { kind: 'free_chai', role: 'raju', seconds: 60 } },
+  { title: 'Local train strike', text: 'No trains today: everyone takes autos, rides cost 1.5x.', effects: { kind: 'price_multiplier', role: 'pappu', multiplier: 1.5, seconds: 120 } },
+];
 const START: Stats = { money: 2000, energy: 80, reputation: 0 };
 const ROLES: RoleId[] = ['raju', 'sunita', 'pappu', 'dolly', 'naya'];
 const PLACES: PlaceId[] = ['andheri', 'csmt', 'marine', 'dharavi', 'bkc'];
@@ -189,6 +196,7 @@ export class Room extends DurableObject<Env> {
     for (const p of Object.values(this.s.players)) {
       if (p.dropAt !== null) ds.push(p.dropAt + DROP_GRACE_MS); else anyOnline = true;
     }
+    if (this.s.eventRequestedAt) ds.push(this.s.eventRequestedAt + EVENT_FALLBACK_AFTER_MS);
     if (anyOnline) {
       if (this.s.timeOfDay !== 'Night') ds.push(this.s.nextTimeAt);
       ds.push(this.s.nextEventAt);
@@ -217,6 +225,12 @@ export class Room extends DurableObject<Env> {
       if (p.dropAt !== null && p.dropAt + DROP_GRACE_MS <= now) { this.removePlayer(p.clientId); rosterChanged = true; }
     }
     this.s.effects = this.s.effects.filter((a) => a.until > now);
+    if (this.s.eventRequestedAt && now - this.s.eventRequestedAt >= EVENT_FALLBACK_AFTER_MS && !this.s.dayOver) {
+      this.s.eventRequestedAt = 0;
+      const ev = FALLBACK_EVENTS[Math.floor(Math.random() * FALLBACK_EVENTS.length)];
+      this.s.effects.push({ effect: ev.effects, until: now + (ev.effects.seconds ?? 120) * 1000 });
+      this.broadcast({ type: 'event', ...ev });
+    }
 
     const anyOnline = Object.values(this.s.players).some((p) => this.isOnline(p));
     if (anyOnline) {
