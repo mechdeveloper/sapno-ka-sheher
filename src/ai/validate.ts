@@ -85,8 +85,28 @@ export function sanitizeTalk(raw: unknown, npcId: string, playerText = ''): Talk
       }
     }
   }
-  void playerText;
+  if (id && !out.offer) {
+    const d = defaultOfferFor(id, playerText, score);
+    if (d) out.offer = d;
+  }
   return out;
+}
+
+/** Deterministic safety net: when the reply carried no offer, the player's own words (never the reply text)
+ *  can still trigger the character's default offer from its allowed list. Systems code applies it as usual. */
+const KEY_SHIFT = /\b(shift|kaam|work|job|paisa|earn|earning|hire|hiring|duty)\b/i;
+const KEY_CHAI = /\b(chai|tea|cutting)\b/i;
+const KEY_VADA = /\b(vada|vadapav|pav|khana|bhook|hungry|eat)\b/i;
+export function defaultOfferFor(id: string, playerText: string, score?: number): { id: PersonaOffer; price: number } | null {
+  const t = String(playerText || '');
+  const mk = (o: PersonaOffer) => ({ id: o, price: OFFER_PRICE[o] });
+  switch (id) {
+    case 'pappu': return KEY_SHIFT.test(t) && !/\d{2,}/.test(t) ? mk('auto_shift') : null;
+    case 'raju': return KEY_CHAI.test(t) ? mk('chai') : null;
+    case 'tai': return KEY_VADA.test(t) ? mk('vadapav') : null;
+    case 'dolly': return score !== undefined && score >= 7 ? mk('cast_extra') : null;
+    default: return null;
+  }
 }
 
 // ---- /act

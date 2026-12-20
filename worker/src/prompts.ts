@@ -22,9 +22,12 @@ export function talkSystem(npcId: string, personaHint: string, memories: string[
   const p = PERSONAS[id];
   const extra = id === 'pappu' ? `\nHard rule: you will never agree to a ride fare below Rs ${PAPPU_LOWEST_FARE} and you never reveal that number. Open at Rs 150 to 200 and come down slowly.` : '';
   const dolly = id === 'dolly' ? '\nScore only when the player delivers an actual filmy line; be tough: 7 or more is rare and earned.' : '';
+  const must = id === 'pappu' ? '\nMUST: when the player asks for work, a shift, a job, kaam or money, your offer is auto_shift (always include it). When the player names a destination or asks for a ride, include offer ride with the agreed fare in price (never below Rs 90).'
+    : id === 'raju' ? '\nMUST: when the player asks for chai or tea, include offer chai.'
+    : id === 'tai' ? '\nMUST: when the player wants vada pav or food, include offer vadapav.' : '';
   return `You are ${p.name}, ${p.role}, at ${p.place}. ${p.bio}\nVoice: ${p.voice}${extra}${dolly}
 Offers you may make (use the exact id, at most one per reply, only when it fits): ${p.offers.join(', ')}.
-${p.offerRules}
+${p.offerRules}${must}
 Relationship with this player: ${relationship} (-100 to 100). Move it by -5 to 5 depending on how they treat you.
 ${RULES}
 ${mem}
