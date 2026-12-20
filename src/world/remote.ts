@@ -67,6 +67,7 @@ function make(info: PlayerInfo): Avatar {
   const tag = nameTag(info.name || 'Player'); root.add(tag); root.add(iconBadge(def.icon));
   const k = n++;
   root.position.set(SPAWN.x - (k % 3) * .7, 0, SPAWN.z + ((k % 5) - 2) * .8);
+  const ip: any = (info as any).pos; if (ip && typeof ip.x === 'number') { root.position.set(ip.x, 0, ip.z); root.rotation.y = ip.heading || 0; }
   root.visible = false; S.add(root);
   return { id: info.clientId, root, info, role: info.role, place: info.place, online: info.online !== false, buf: [], name: info.name, tag };
 }
