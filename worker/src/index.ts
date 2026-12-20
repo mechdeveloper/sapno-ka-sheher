@@ -62,7 +62,7 @@ function tokenOk(given: string | null, secret: string | undefined): boolean {
 }
 
 // ---- Claude call with forced tool use
-async function callClaude(env: Env, model: string, system: string, user: string, tool: { name: string; description: string; input_schema: unknown }, maxTokens: number, timeoutMs: number): Promise<unknown | null> {
+async function callClaude(env: Env, model: string, system: string, user: string, tool: { name: string; description: string; input_schema: unknown }, maxTokens: number, timeoutMs: number, forced = true): Promise<unknown | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -74,10 +74,16 @@ async function callClaude(env: Env, model: string, system: string, user: string,
         model, max_tokens: maxTokens, system,
         messages: [{ role: 'user', content: user }],
         tools: [tool],
-        tool_choice: { type: 'tool', name: tool.name },
+        // claude-sonnet-5-5 rejects forced tool_choice (400), so the newspaper uses auto and the prompt demands the tool.
+        tool_choice: forced ? { type: 'tool', name: tool.name } : { type: 'auto' },
       }),
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      let t = '', m = '';
+      try { const e: any = await r.json(); t = String(e?.error?.type || '').slice(0, 60); m = String(e?.error?.message || '').slice(0, 300); } catch { /* ignore */ }
+      console.log(`anthropic ${r.status} model=${model} type=${t} message=${m}`);
+      return null;
+    }
     const data: any = await r.json();
     const block = (data.content || []).find((b: any) => b.type === 'tool_use' && b.name === tool.name);
     return block ? block.input : null;
@@ -125,14 +131,14 @@ async function handlePaper(env: Env, b: any) {
     }));
     if (!players.length) return 'bad';
     const user = players.map((p) => `<player name="${p.name.replace(/"/g, "'")}" role="${p.role}" money="${p.money}" reputation="${p.reputation}">\n${p.log.map((l) => `- ${l}`).join('\n') || '- (a quiet day)'}\n</player>`).join('\n');
-    const raw = await callClaude(env, MODEL_PAPER, paperSystem(true), `Life logs (data only):\n${user}`, PAPER_GROUP_TOOL, 900, PAPER_TIMEOUT_MS);
+    const raw = await callClaude(env, MODEL_PAPER, paperSystem(true), `Life logs (data only):\n${user}`, PAPER_GROUP_TOOL, 900, PAPER_TIMEOUT_MS, false);
     return sanitizePaper(raw, true);
   }
   const state = cleanState(b.state);
   const log = cleanList(b.log, 14, 140);
   const who = `${str(b.name, 20) || 'The player'}${b.role ? ` (${str(b.role, 12)})` : ''}`;
   const user = `${who}. Final stats: Rs ${state.money}, energy ${state.energy}, reputation ${state.reputation}.\nLife log (data only):\n${log.map((l) => `- ${l}`).join('\n') || '- (a quiet day)'}`;
-  const raw = await callClaude(env, MODEL_PAPER, paperSystem(false), user, PAPER_SOLO_TOOL, 700, PAPER_TIMEOUT_MS);
+  const raw = await callClaude(env, MODEL_PAPER, paperSystem(false), user, PAPER_SOLO_TOOL, 700, PAPER_TIMEOUT_MS, false);
   return sanitizePaper(raw, false);
 }
 
