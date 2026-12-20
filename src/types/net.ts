@@ -20,6 +20,7 @@ export interface PlayerInfo {
   online: boolean;
   stats: Stats;
   pos?: { x: number; z: number; heading: number }; // last known position, for reconnect (optional, backward compatible)
+  x?: number; z?: number; heading?: number;        // same position as flat fields (optional)
 }
 
 /** Changes applied to a player's stats by a deal or event. */
