@@ -181,7 +181,7 @@ export function initCards() {
     const other = playerName(m.from === me ? m.to : m.from);
     const pays = m.to === me && m.kind !== 'audition';
     const label = KIND_LABEL[m.kind] || m.kind;
-    if (m.kind === 'audition') toast(m.to === me ? `${winLine()} Cast by ${other}! +${rs(m.price)}` : `${winLine()} ${other} is cast! You scored them well.`, 'good', 5000);
+    if (m.kind === 'audition') toast(m.to === me ? `${winLine()} Cast by ${other}! +${rs(m.effects?.money || BALANCE.audition.pay)}` : `${winLine()} ${other} is cast! You scored them well.`, 'good', 5000);
     else if (pays) toast(`${winLine()} ${label} from ${other}: -${rs(m.price)}`, 'good');
     else toast(`${winLine()} ${label} to ${other}: +${rs(m.price)}`, 'good');
   });
