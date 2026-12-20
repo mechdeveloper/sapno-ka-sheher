@@ -145,6 +145,7 @@ export function initCards() {
   $('banner').addEventListener('click', () => $('banner').classList.remove('on'));
   bus.on('player.tap', ({ clientId }) => openPlayerCard(clientId));
   bus.on('net.offer', (m) => showOffer({ id: m.id, from: m.from, kind: m.kind, price: m.price, dest: m.dest }));
+  for (const n of ['room.join', 'room.leave', 'net.welcome']) bus.on(n as any, () => seen.clear());
   bus.on('state.changed', () => { const o = st().incomingOffer; if (o && !seen.has(o.id)) showOffer(o); });
   bus.on('net.declined', (m) => { if (m.offerId === offerId) hideOffer(); toast(m.reason || 'Offer decline ho gaya. ' + oopsLine(), 'info'); });
   bus.on('net.audition_line', (m) => showScore(m.offerId, m.from, m.line));
