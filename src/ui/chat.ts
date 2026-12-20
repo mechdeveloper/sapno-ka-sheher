@@ -33,11 +33,11 @@ export function initChat() {
     add('me', t); q.value = ''; typing = true;
     const n = open;
     thinkEl = add('them', '\u2026');
-    if (n.id !== 'shop') bus.emit('talk.request', { npcId: n.id, text: t });
+    bus.emit('talk.request', { npcId: n.id, text: t });
     waitT = setTimeout(() => {   // nobody answered: canned reply
       if (open !== n || !typing) return;
       thinkEl.textContent = n.replies[n.i % n.replies.length]; n.i++; done(); msgs.scrollTop = msgs.scrollHeight;
-    }, n.id === 'shop' ? 700 : 7000);
+    }, 7000);
   }
   document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); send(); });
 
@@ -62,4 +62,4 @@ let openTalkImpl: (n: any) => void = () => {};
 export const openTalk = (n: any) => openTalkImpl(n);
 
 // tap a shop sign: s = [name, hindi name, bg colour, fg colour]
-export function openShop(s: string[]) { openTalk({ id: 'shop', name: s[0], role: s[1] + ' \u00B7 shop', col: parseInt(s[2].slice(1), 16), ...SHOP_FALLBACK }); }
+export function openShop(s: string[]) { openTalk({ id: `shop:${s[0]}|${s[1]}`, name: s[0], role: s[1] + ' \u00B7 shop', col: parseInt(s[2].slice(1), 16), ...SHOP_FALLBACK }); }
