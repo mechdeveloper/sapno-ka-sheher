@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { W, tmp } from './ctx';
 import { buildPlace } from './places';
-import { S, C } from './renderer';
+import { S, C, R } from './renderer';
 import { person, swing } from './people';
 import { setRolesTaken, proj } from './npcs';
 import { bus } from '../types/events';
@@ -135,9 +135,13 @@ export function updateRemotes(dt: number, t: number) {
     }
     a.root.rotation.y += angDiff(a.root.rotation.y, h) * Math.min(1, dt * 10);
     swing(a.root, moving ? .6 : 0, t * 9);
-    // cap the on-screen size of tag and badge when the avatar is close to the camera
-    const k = Math.min(1, Math.max(.35, a.root.position.distanceTo(C.position) / 8));
-    for (const ch of a.root.children) if (ch.isSprite) ch.scale.set(ch.userData.base[0] * k, ch.userData.base[1] * k, 1);
+    // cap the on-screen height of tag and badge (px), whatever the distance to the camera
+    const d = Math.max(.5, a.root.position.distanceTo(C.position));
+    const pxToWorld = d * 2 * Math.tan(C.fov * Math.PI / 360) / Math.max(1, R.domElement.clientHeight);
+    for (const ch of a.root.children) if (ch.isSprite) {
+      const [bx, by] = ch.userData.base, k = Math.min(1, 26 * pxToWorld / by);
+      ch.scale.set(bx * k, by * k, 1);
+    }
   }
 }
 
