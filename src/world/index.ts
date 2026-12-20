@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { W, still } from './ctx';
-import { mountCanvas, createComposer, onResize, comp, C } from './renderer';
+import { R, mountCanvas, createComposer, onResize, comp, C } from './renderer';
 import { buildPlace } from './places';
 import { createNpcs, createStalls, initLabels, updateNearNpcs, updateBubbles } from './npcs';
 import { createCrowd, createIdle, createHero, updateCrowd } from './people';
@@ -45,6 +45,9 @@ export function initWorld(dialogue: any) {
   setPerformanceMode(isPhone());
   addEventListener('resize', onResize); addEventListener('orientationchange', () => setTimeout(onResize, 120));
   window.visualViewport?.addEventListener('resize', onResize);
+  new ResizeObserver(onResize).observe(R.domElement);
+  const resize2 = () => { onResize(); requestAnimationFrame(onResize); };
+  addEventListener('resize', resize2); addEventListener('orientationchange', resize2);
   onResize();
   C.position.set(-9.5, 3.2, 0.2);
   frame();

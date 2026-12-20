@@ -38,6 +38,8 @@ export function onResize() {
   const vv = window.visualViewport, el = R.domElement;
   const w = Math.round(el.clientWidth || vv?.width || innerWidth), h = Math.round(el.clientHeight || vv?.height || innerHeight);
   C.aspect = w / h; C.updateProjectionMatrix();
-  R.setSize(w, h, false); if (comp) comp.setSize(w, h);
+  R.setPixelRatio(Math.min(devicePixelRatio, pixelCap));
+  R.setSize(w, h, false);
+  if (comp) { comp.setPixelRatio(Math.min(devicePixelRatio, pixelCap)); comp.setSize(w, h); }
   if (bloom) bloom.resolution.set(w, h);
 }

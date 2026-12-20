@@ -206,6 +206,7 @@ export function initRemote() {
     else if (m.status === 'off') { netOn = false; clearAll(); myId = ''; }
     else netOn = false;
   });
+  bus.on('game.new', () => { if (!netOn) clearAll(); });
   bus.on('room.leave', () => { netOn = false; clearAll(); myId = ''; });
 }
 
