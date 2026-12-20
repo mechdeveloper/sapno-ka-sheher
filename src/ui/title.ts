@@ -18,6 +18,14 @@ const makeCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.r
 export const hideTitle = () => { if (root) root.style.display = 'none'; document.body.classList.remove('intitle'); };
 export const showTitle = () => { if (root) root.style.display = 'flex'; document.body.classList.add('intitle'); };
 
+/** Back to the home panel of the title screen (after leaving a room). Drops ?room=CODE so a reload stays on the title. */
+export function returnToTitle() {
+  history.replaceState(null, '', location.pathname + location.search.replace(/[?&]room=[^&]*/, '').replace(/^&/, '?'));
+  document.querySelectorAll('.modal').forEach((m) => m.remove());
+  home();
+  showTitle();
+}
+
 /** Name of the player who holds a role (rolesTaken values may be a name or a clientId). */
 function holder(role: RoleId): string {
   const v = taken[role];

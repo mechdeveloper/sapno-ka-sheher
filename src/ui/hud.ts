@@ -2,6 +2,7 @@
 import { bus } from '../types/events';
 import { $, st, inRoom, emitPending, toast } from './ctx';
 import { PLACE_NAME, rs } from './data';
+import { returnToTitle } from './title';
 
 const REACTIONS = ['\u{1F602}', '\u{1F44F}', '\u2764\uFE0F', '\u{1F525}', '\u{1F64F}'];
 
@@ -17,7 +18,8 @@ const MARKUP = `<div class="hud" id="hud">
 <button class="btn b2" id="actBtn" type="button">Kuch karo</button>
 <button class="btn b2" id="perfBtn" type="button" aria-pressed="false">Performance: off</button>
 <button class="btn b2" id="fs" type="button">Full screen</button>
-<button class="btn b2" id="endBtn" type="button">End my story</button></div>
+<button class="btn b2" id="endBtn" type="button">End my story</button>
+<button class="btn b2" id="leaveBtn" type="button" hidden>Leave</button></div>
 </div>
 <div id="uiLay"></div>
 <button class="react" id="reactBtn" type="button" aria-label="Reactions" aria-expanded="false">\u{1F60A}</button>
@@ -67,6 +69,21 @@ export function initHud(opts: { openRoom: () => void; openAction: () => void }) 
     clearTimeout(armT); armed = 0; end.classList.remove('warn'); end.textContent = label;
     bus.emit('day.end', {});
   });
+  $('leaveBtn').addEventListener('click', () => {
+    if (document.getElementById('leaveAsk')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'modal'; wrap.id = 'leaveAsk';
+    wrap.innerHTML = '<div class="card" role="dialog" aria-label="Leave this city?"><b>Leave this city?</b><p class="sub small">Aap room chhod denge. Dobara judne ke liye code chahiye.</p><div class="inrow"><button class="btn big b1" id="leaveYes" type="button">Yes</button><button class="btn big b2" id="leaveNo" type="button">No</button></div></div>';
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    wrap.addEventListener('click', (e: any) => { if (e.target === wrap) close(); });
+    $('leaveNo').addEventListener('click', close);
+    $('leaveYes').addEventListener('click', () => {
+      close();
+      bus.emit('room.leave', {}); // net: closes the socket with the leave code and clears sapno.room.<clientId>; systems resets room state
+      returnToTitle();
+    });
+  });
   bus.on('net.status', ({ status }: any) => { const r = $('recon'); r.hidden = !(status === 'reconnecting' || status === 'connecting'); r.textContent = status === 'connecting' ? 'Connecting\u2026' : 'Reconnecting\u2026'; });
   bus.on('state.changed', render);
   bus.on('net.players', render);
@@ -99,5 +116,6 @@ export function render() {
   const end = $('endBtn');
   const showEnd = !inR || s.isHost;
   end.hidden = !showEnd;
+  $('leaveBtn').hidden = !inR;
   if (!end.classList.contains('warn')) end.textContent = inR ? 'End the day' : 'End my story';
 }
