@@ -10,6 +10,7 @@ export interface GameEvents {
   'talk.reply': { npcId: string; reply: string; offer?: OfferView; relationshipChange?: number; source: 'claude' | 'fallback' };
   'offer.accept': { offer: OfferView };
   'travel': { place: PlaceId };
+  'player.restore': { place: PlaceId; x: number; z: number; heading: number }; // systems -> world after a reconnect welcome
   'time.advance': { timeOfDay: TimeOfDay };
   'story.card': { text: string; effects?: Effects; source: 'claude' | 'fallback' };
   'story.end': { headline: string };

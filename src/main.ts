@@ -3,7 +3,7 @@ import { initUI, openTalk, openShop, isChatOpen } from './ui';
 import { NPC_FALLBACKS } from './ai/fallbacks';
 import { initWorld, toggleRain, isPerformanceMode } from './world';
 import { W, hooks } from './world/ctx';
-import { initSystems } from './systems';
+import { initSystems, resumeRoom } from './systems';
 import { getState } from './systems/state';
 import { initNet } from './net/client';
 import { installTestHooks } from './systems/testHooks';
@@ -12,6 +12,7 @@ import { installTestHooks } from './systems/testHooks';
 initSystems();
 initNet();
 initUI({ getState });
+resumeRoom(); // after net and UI are up: a saved room entry for this clientId rejoins through the normal room.join path
 
 hooks.openTalk = openTalk;
 hooks.openShop = openShop;
