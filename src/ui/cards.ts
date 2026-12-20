@@ -140,7 +140,27 @@ function showEvent(title: string, text: string) {
   bannerT = setTimeout(() => b.classList.remove('on'), 10000);
 }
 
+// ================= arrival prompt (3 chips) shown once after joining a room
+let arriveEl: HTMLElement | null = null, arriveT: any;
+function hideArrive() { clearTimeout(arriveT); arriveEl?.remove(); arriveEl = null; }
+function showArrive() {
+  hideArrive();
+  if (!st().roomCode) return;
+  arriveEl = el('div', 'card arrive');
+  arriveEl.setAttribute('role', 'status');
+  arriveEl.innerHTML = `<button class="x" type="button" data-x aria-label="Close">\u2715</button><b>Mumbai mein swagat hai!</b><small>Tap someone nearby, or say hello to the room.</small><div class="chips wrapchips">${CHIPS.map((c) => `<button type="button" data-chip>${c}</button>`).join('')}</div>`;
+  document.body.appendChild(arriveEl);
+  arriveEl.addEventListener('click', (e: any) => {
+    const c = e.target.closest('[data-chip]');
+    if (c) { bus.emit('chat.send', { text: c.textContent }); hideArrive(); }
+    else if (e.target.closest('[data-x]')) hideArrive();
+  });
+  arriveT = setTimeout(hideArrive, 15000);
+}
+
 export function initCards() {
+  bus.on('net.welcome', () => setTimeout(showArrive, 400));
+  bus.on('room.leave', hideArrive);
   document.body.appendChild(el('div', 'banner')).id = 'banner';
   $('banner').addEventListener('click', () => $('banner').classList.remove('on'));
   bus.on('player.tap', ({ clientId }) => openPlayerCard(clientId));

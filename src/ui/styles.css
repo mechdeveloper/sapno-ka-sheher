@@ -169,3 +169,7 @@ radial-gradient(circle at 20% 60%,rgba(255,201,60,.25),transparent 25%),radial-g
 }
 
 body.intitle .hud,body.intitle .talk,body.intitle .snd,body.intitle #recon{display:none!important}
+
+.arrive{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px);width:min(420px,calc(100% - 24px));z-index:14;display:flex;flex-direction:column;gap:6px;padding:12px 40px 12px 14px;animation:fadein .25s}
+.arrive b{font:800 18px 'Baloo 2',sans-serif;color:var(--gold)}.arrive small{opacity:.85}
+.arrive .x{position:absolute;right:8px;top:8px}
