@@ -135,6 +135,8 @@ let bannerT: any;
 function showEvent(title: string, text: string) {
   const b = $('banner');
   b.innerHTML = `<small>City event</small><b>${esc(title)}</b><span>${esc(text)}</span>`;
+  const hud = document.getElementById('hud');
+  b.style.top = (hud ? Math.ceil(hud.getBoundingClientRect().bottom) + 8 : 72) + 'px';
   b.classList.add('on');
   clearTimeout(bannerT);
   bannerT = setTimeout(() => b.classList.remove('on'), 10000);
