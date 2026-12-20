@@ -25,10 +25,10 @@ export function mountCityMap(){ document.body.insertAdjacentHTML('beforeend',MAR
 // city map + travel
 export function initCityMap(){
 const mapEl=document.getElementById('citymap'),pins=document.getElementById('pins');
-const extra=[{name:'Bandra',x:52,y:140},{name:'Juhu',x:38,y:106}];
+const extra=[{name:'Bandra',x:52,y:130},{name:'Juhu',x:38,y:106}];
 pins.innerHTML=Object.entries(PLACES).map(([k,p]:[string,any])=>OPEN_PLACES.includes(k)
 ?`<g class="pin" data-k="${k}" tabindex="0" role="button" aria-label="Travel to ${p.name}"><circle cx="${p.x}" cy="${p.y}" r="9"/><text x="${p.x+13}" y="${p.y+4}">${p.name}</text></g>`
-:`<g class="pin lock" data-lock="${k}" aria-label="${p.name}, coming soon"><circle cx="${p.x}" cy="${p.y}" r="7"/><text x="${p.x+12}" y="${p.y+1}">${p.name}<tspan x="${p.x+12}" dy="11">Coming soon</tspan></text></g>`).join('')+extra.map(p=>`<g class="pin lock"><circle cx="${p.x}" cy="${p.y}" r="6"/><text x="${p.x+10}" y="${p.y+1}">${p.name}<tspan x="${p.x+10}" dy="11">Coming soon</tspan></text></g>`).join('');
+:`<g class="pin lock" data-lock="${k}" aria-label="${p.name}, coming soon"><circle cx="${p.x}" cy="${p.y}" r="7"/><text x="${p.x+12}" y="${p.y+1}" style="font-size:9px">${p.name}<tspan x="${p.x+12}" dy="10">Coming soon</tspan></text></g>`).join('')+extra.map(p=>`<g class="pin lock"><circle cx="${p.x}" cy="${p.y}" r="6"/><text x="${p.x+10}" y="${p.y+1}" style="font-size:9px">${p.name}<tspan x="${p.x+10}" dy="10">Coming soon</tspan></text></g>`).join('');
 const markHere=()=>pins.querySelectorAll('.pin').forEach((g:any)=>g.classList.toggle('here',g.dataset.k===W.place));
 const openMap=()=>{markHere();mapEl.style.display='flex'};
 document.getElementById('mini').addEventListener('click',openMap);document.getElementById('mini').addEventListener('keydown',(e:any)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMap()}});document.getElementById('mapBtn').addEventListener('click',openMap);

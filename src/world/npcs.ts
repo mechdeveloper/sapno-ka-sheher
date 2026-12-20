@@ -55,9 +55,12 @@ if(p.visible&&d<nd){nd=d;W.near=p}}
 talkBtn.style.display=W.near&&!hooks.isOpen()?'block':'none';if(W.near)talkBtn.textContent='Talk to '+W.near.userData.npc.name;
 }
 
-let bubT=0,bubN=0;
+let bubT=0,bubN=0,bubAge=99;
+const BUB_LIFE=4,BUB_GAP=3;
 export function updateBubbles(dt:number,t:number){
-bubT-=dt;if(bubT<=0){bubT=3.5;for(let k=0;k<W.npcs.length;k++){bubN=(bubN+1)%W.npcs.length;if(W.npcObjs[bubN].visible)break}}
+bubT-=dt;bubAge+=dt;
+if(bubT<=0){bubT=BUB_LIFE+BUB_GAP;bubAge=0;for(let k=0;k<W.npcs.length;k++){bubN=(bubN+1)%W.npcs.length;if(W.npcObjs[bubN].visible)break}}
+const live=bubAge<BUB_LIFE,fade=live?Math.min(1,(BUB_LIFE-bubAge)/.6):0;
 W.npcObjs.forEach((p:any,i:number)=>{const n=p.userData.npc;const nm=document.getElementById('n-'+n.id),bb=document.getElementById('b-'+n.id);const vis=p.visible&&proj(tmp.set(p.position.x,2.55,p.position.z),nm);if(!p.visible)nm.style.display='none';
-const d=p.position.distanceTo(W.hero.position);if(vis&&p.visible&&i===bubN&&d<16&&!hooks.isOpen()){if(!n.lines.length){bb.style.display='none';return}bb.textContent=n.lines[Math.floor(t/3.5)%n.lines.length];proj(tmp.set(p.position.x,2.95,p.position.z),bb)}else bb.style.display='none'});
+const d=p.position.distanceTo(W.hero.position);if(live&&vis&&p.visible&&i===bubN&&d<16&&!hooks.isOpen()){if(!n.lines.length){bb.style.display='none';return}bb.textContent=n.lines[Math.floor(t/7)%n.lines.length];proj(tmp.set(p.position.x,2.95,p.position.z),bb);bb.style.opacity=String(fade)}else bb.style.display='none'});
 }

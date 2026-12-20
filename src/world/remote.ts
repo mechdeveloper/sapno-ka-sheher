@@ -57,6 +57,13 @@ function iconBadge(icon: string) {
   return mkSprite(tex, .5, .5, 2.95);
 }
 
+// Deterministic spread around the start: hash of the clientId to a ring of radius 2 to 4 m.
+export function spawnFor(id: string) {
+  let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const ang = ((h >>> 0) % 3600) / 3600 * Math.PI * 2, r = 2 + (((h >>> 12) >>> 0) % 100) / 100 * 2;
+  return new THREE.Vector3(SPAWN.x + Math.cos(ang) * r, 0, SPAWN.z + Math.sin(ang) * r * .7);
+}
+
 // ---------- avatars
 function make(info: PlayerInfo): Avatar {
   const def = OUTFITS[info.role] || OUTFITS.naya;
@@ -66,7 +73,7 @@ function make(info: PlayerInfo): Avatar {
   hit.position.y = 1.2; root.add(hit);
   const tag = nameTag(info.name || 'Player'); root.add(tag); root.add(iconBadge(def.icon));
   const k = n++;
-  root.position.set(SPAWN.x - (k % 3) * .7, 0, SPAWN.z + ((k % 5) - 2) * .8);
+  root.position.copy(spawnFor(info.clientId));
   const ip: any = (info as any).pos || ((typeof (info as any).x === 'number') ? info : null); if (ip && typeof ip.x === 'number') { root.position.set(ip.x, 0, ip.z); root.rotation.y = ip.heading || 0; }
   root.visible = false; S.add(root);
   return { id: info.clientId, root, info, role: info.role, place: info.place, online: info.online !== false, buf: [], name: info.name, tag };
@@ -88,7 +95,7 @@ function sync(players: PlayerInfo[], taken: any) {
     if (a && (a.role !== p.role || a.name !== p.name)) { dispose(a); a = undefined; }
     if (!a) { a = make(p); avatars.set(p.clientId, a); added = true; }
     a.info = p; a.online = p.online !== false;
-    if (a.place !== p.place) { a.place = p.place; a.buf.length = 0; a.root.position.set(SPAWN.x, 0, SPAWN.z); }
+    if (a.place !== p.place) { a.place = p.place; a.buf.length = 0; a.root.position.copy(spawnFor(a.id)); }
   }
   for (const a of [...avatars.values()]) if (!seen.has(a.id)) dispose(a);
   if (added) announce();   // let the newcomer see where we stand
@@ -139,7 +146,9 @@ export function updateRemotes(dt: number, t: number) {
     const d = Math.max(.5, a.root.position.distanceTo(C.position));
     const pxToWorld = d * 2 * Math.tan(C.fov * Math.PI / 360) / Math.max(1, R.domElement.clientHeight);
     for (const ch of a.root.children) if (ch.isSprite) {
-      const [bx, by] = ch.userData.base, k = Math.min(1, 26 * pxToWorld / by);
+      const [bx, by] = ch.userData.base;
+      const hpx = Math.min(26, Math.max(12, by / pxToWorld));
+      const k = Math.min(hpx * pxToWorld / by, 120 * pxToWorld / bx);
       ch.scale.set(bx * k, by * k, 1);
     }
   }
@@ -189,7 +198,7 @@ export function initRemote() {
   bus.on('net.players', m => sync(m.players, m.rolesTaken));
   bus.on('player.restore', m => restoreMine(m));
   bus.on('net.pos', m => onRemotePos(m));
-  bus.on('net.travel', m => { const a = avatars.get(m.from); if (a && a.place !== m.place) { a.place = m.place; a.buf.length = 0; a.root.position.set(SPAWN.x, 0, SPAWN.z); } });
+  bus.on('net.travel', m => { const a = avatars.get(m.from); if (a && a.place !== m.place) { a.place = m.place; a.buf.length = 0; a.root.position.copy(spawnFor(a.id)); } });
   bus.on('net.left', m => { const a = avatars.get(m.clientId); if (a) dispose(a); });
   bus.on('net.chat', m => showBubble(m.from, m.text));
   bus.on('net.status', m => {
