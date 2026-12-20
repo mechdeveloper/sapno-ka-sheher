@@ -15,6 +15,7 @@ const MAX_MSGS_PER_SEC = 20;
 const OFFER_TTL_MS = 20_000;
 const SCORE_TTL_MS = 60_000;
 const DROP_GRACE_MS = 60_000;
+const FIRST_EVENT_MS = 2 * 60_000;
 const EVENT_EVERY_MS = 3 * 60_000;
 const TIME_EVERY_MS = 4 * 60_000;
 const EVENT_FALLBACK_AFTER_MS = 30_000; // host client never answered event_request: the room picks a scripted event
@@ -225,11 +226,9 @@ export class Room extends DurableObject<Env> {
       if (p.dropAt !== null && p.dropAt + DROP_GRACE_MS <= now) { this.removePlayer(p.clientId); rosterChanged = true; }
     }
     this.s.effects = this.s.effects.filter((a) => a.until > now);
-    if (this.s.eventRequestedAt && now - this.s.eventRequestedAt >= EVENT_FALLBACK_AFTER_MS && !this.s.dayOver) {
-      this.s.eventRequestedAt = 0;
-      const ev = FALLBACK_EVENTS[Math.floor(Math.random() * FALLBACK_EVENTS.length)];
-      this.s.effects.push({ effect: ev.effects, until: now + (ev.effects.seconds ?? 120) * 1000 });
-      this.broadcast({ type: 'event', ...ev });
+    if (this.s.eventRequestedAt && now - this.s.eventRequestedAt >= EVENT_FALLBACK_AFTER_MS) {
+      this.s.eventRequestedAt = 0; // always reset, or the schedule would see a past deadline and spin
+      if (!this.s.dayOver) this.fallbackEvent(now);
     }
 
     const anyOnline = Object.values(this.s.players).some((p) => this.isOnline(p));
@@ -238,9 +237,11 @@ export class Room extends DurableObject<Env> {
       if (this.s.nextEventAt <= now) {
         this.s.nextEventAt = now + EVENT_EVERY_MS;
         const host = this.s.hostId;
-        if (host && this.isOnline(this.s.players[host]) && !this.s.dayOver) {
-          this.s.eventRequestedAt = now;
-          this.sendTo(host, { type: 'event_request', recentDeals: this.s.deals.slice(-8) });
+        if (!this.s.dayOver) {
+          if (host && this.s.players[host] && this.isOnline(this.s.players[host]) && this.sockOf(host)) {
+            this.s.eventRequestedAt = now;
+            this.sendTo(host, { type: 'event_request', recentDeals: this.s.deals.slice(-8) });
+          } else this.fallbackEvent(now); // no live host client to ask
         }
       }
     }
@@ -248,6 +249,12 @@ export class Room extends DurableObject<Env> {
     if (statsChanged) this.sendStats();
     if (!Object.keys(this.s.players).length) { this.s = freshState(); }
     this.save();
+  }
+
+  private fallbackEvent(now: number) {
+    const ev = FALLBACK_EVENTS[Math.floor(Math.random() * FALLBACK_EVENTS.length)];
+    this.s.effects.push({ effect: ev.effects, until: now + (ev.effects.seconds ?? 120) * 1000 });
+    this.broadcast({ type: 'event', ...ev });
   }
 
   private removePlayer(clientId: string) {
@@ -383,7 +390,8 @@ export class Room extends DurableObject<Env> {
     ws.serializeAttachment({ clientId });
     const now = Date.now();
     if (this.s.nextTimeAt < now) this.s.nextTimeAt = now + TIME_EVERY_MS;
-    if (this.s.nextEventAt < now) this.s.nextEventAt = now + EVENT_EVERY_MS;
+    if (this.s.nextEventAt === 0) this.s.nextEventAt = now + FIRST_EVENT_MS; // first event comes early so a demo sees one
+    else if (this.s.nextEventAt < now) this.s.nextEventAt = now + EVENT_EVERY_MS;
     this.ensureHost();
     const { players, rolesTaken } = this.roster();
     this.send(ws, { type: 'welcome', you: clientId, players, rolesTaken, ledger: this.ledger(), timeOfDay: this.s.timeOfDay });
@@ -533,7 +541,6 @@ export class Room extends DurableObject<Env> {
   private onEvent(me: Player, m: Extract<ClientMsg, { type: 'event' }>) {
     const now = Date.now();
     if (me.clientId !== this.s.hostId || now - this.s.eventRequestedAt > 90_000) return;
-    this.s.eventRequestedAt = 0;
     const ef = m.effects as EventEffect;
     const kinds = ['price_multiplier', 'audition_pay', 'free_chai'];
     if (!ef || !kinds.includes(ef.kind)) return;
@@ -544,6 +551,7 @@ export class Room extends DurableObject<Env> {
     effect.seconds = clamp(Math.round(num(ef.seconds) ?? 120), 10, 300);
     const title = clean(m.title, 60), text = clean(m.text, 200);
     if (!title) return;
+    this.s.eventRequestedAt = 0; // only a valid answer cancels the fallback
     this.s.effects.push({ effect, until: now + effect.seconds * 1000 });
     this.broadcast({ type: 'event', title, text, effects: effect });
     this.save();
