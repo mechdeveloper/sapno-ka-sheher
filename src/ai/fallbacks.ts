@@ -120,7 +120,7 @@ export function fallbackAct(text: string, state?: Partial<StateSummary>): ActRes
 // Newspaper templates (solo and group). The room headline is built from real numbers.
 
 export function fallbackPaperSolo(opts: { name?: string; role?: string; log?: string[]; state?: Partial<StateSummary> }): Newspaper {
-  const name = opts.name || 'A Dreamer';
+  const name = String(opts.name || '').trim() || 'A Dreamer';
   const money = opts.state?.money ?? 2000;
   const rep = opts.state?.reputation ?? 0;
   const log = (opts.log || []).filter(Boolean);
@@ -154,7 +154,7 @@ export function fallbackPaperGroup(players: PaperPlayer[]): Newspaper {
     headline: ps.length > 1 ? `${top.name} Tops the Day as ${ps.length} Dreamers Take Mumbai` : `${top.name} Takes Mumbai by Storm`,
     subhead: `${famous.name} is the city's new favourite face, say sources near the chai stall.`,
     story,
-    pull_quotes: ps.slice(0, 4).map((p) => ({ npc: p.name, quote: ROLE_QUOTES[p.role] || ROLE_QUOTES.naya })),
+    pull_quotes: ps.slice(0, 4).map((p) => ({ npc: (String(p.name || '').trim().split(' ')[0] || 'Mumbai'), quote: ROLE_QUOTES[p.role] || ROLE_QUOTES.naya })),
     sidebar_fact: 'Marine Drive is nicknamed the Queen\'s Necklace because its lights look like pearls from above.',
   };
 }
