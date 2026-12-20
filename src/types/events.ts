@@ -41,6 +41,8 @@ export interface GameEvents {
   'room.create': {};                                     // host: create a code, then join with name+role via 'room.join'
   'room.join': { code: string; name: string; role: RoleId };
   'room.leave': {};
+  'room.peek': { code: string };                         // joiner typed a code: net connects read-only and emits net.players so taken roles show greyed
+  'perf.set': { on: boolean };                           // HUD toggle -> world performance mode
   'player.tap': { clientId: string };                    // world -> UI: a remote avatar was tapped
   'offer.send': { to: string; kind: OfferKind; price: number; dest?: PlaceId };
   'offer.answer': { offerId: string; accept: boolean; line?: string };

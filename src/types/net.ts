@@ -51,6 +51,7 @@ export interface Newspaper {
 export type ClientMsg =
   | { type: 'join'; clientId: string; name: string; role: RoleId }
   | { type: 'pos'; place: PlaceId; x: number; z: number; heading: number; moving: boolean }
+  | { type: 'peek' }                                                       // read-only: the room replies with 'players' and nothing else changes
   | { type: 'chat'; text: string }
   | { type: 'offer'; to: string; kind: OfferKind; price: number; dest?: PlaceId }
   | { type: 'answer'; offerId: string; accept: boolean; line?: string }   // line: the actor's filmy line for an audition
