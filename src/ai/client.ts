@@ -51,7 +51,12 @@ export function summary(gs: Pick<GameState, 'money' | 'energy' | 'reputation' | 
 export async function talk(npcId: string, playerText: string, gs: GameState, persona?: string): Promise<Sourced<TalkResult>> {
   const mem = gs.npcs?.[npcId];
   const text = String(playerText || '').slice(0, 200);
-  const raw = await post('/talk', { npcId, persona, memories: memoriesForCall(mem), state: summary(gs), playerText: text, relationship: mem?.relationship ?? 0 });
+  // Shop chats: npcId "shop:<name>|<kind>" (for example "shop:Irani Cafe|cafe"); the persona is built from name, kind and place.
+  if (!persona && /^shop:/i.test(npcId)) {
+    const [nm, kind] = npcId.slice(5).split('|');
+    persona = `${(nm || 'a shop').trim()}${kind ? `, a ${kind.trim()}` : ''} in ${gs.place}; be warm, short, Hinglish, PG-13`.slice(0, 80);
+  }
+  const raw = await post('/talk', { npcId: /^shop:/i.test(npcId) ? 'shop' : npcId, persona, memories: memoriesForCall(mem), state: summary(gs), playerText: text, relationship: mem?.relationship ?? 0 });
   const ok = raw ? sanitizeTalk(raw, npcId, text) : null;
   if (ok) {
     if (!resolveNpcId(npcId)) delete ok.offer;
