@@ -2,21 +2,9 @@
 import type { GameState } from '../types/GameState';
 import { bus } from '../types/events';
 import { BALANCE } from './balance';
+import { getClientId } from '../net/client';
 
-const q = new URLSearchParams(location.search);
-
-function makeClientId(): string {
-  const cid = q.get('test') === '1' ? q.get('cid') : null;
-  if (cid) return cid;
-  try {
-    let id = localStorage.getItem('sapno.cid');
-    if (!id) {
-      id = 'c' + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem('sapno.cid', id);
-    }
-    return id;
-  } catch { return 'c' + Math.random().toString(36).slice(2, 10); }
-}
+const makeClientId = getClientId;   // same id the room client uses (?cid= wins, else localStorage)
 
 function fresh(demoMode: boolean, clientId: string): GameState {
   return {

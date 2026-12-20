@@ -8,6 +8,7 @@ import { getState, mutate, resetState } from './state';
 import { NPC_OFFERS, applyLocal, blocker, canon, clamp, clampAct, isOpenPlace, nextSlot, resolveNpcOffer } from './offers';
 import * as ai from './aiBridge';
 import { saveGame, clearSave } from './save';
+import { getSavedRoom } from '../net/client';
 
 export { getState } from './state';
 export * from './save';
@@ -16,6 +17,7 @@ let inited = false;
 let seq = 0;
 let pendingJobs = 0;
 let suppressTravel = false;
+let resuming = false;                         // true from resumeRoom() until the first welcome restores place and position
 export let dealSeq = 0;                       // bumps on every net.deal / net.declined (test hooks wait on it)
 export let lastReject = '';
 export const chatLog: { from: string; text: string }[] = [];
@@ -183,12 +185,21 @@ function onWelcome(m: any) {
     s.clientId = m.you || s.clientId;
     s.players = m.players;
     const mine = m.players.find((p: PlayerInfo) => p.clientId === s.clientId);
-    if (mine) { s.myRole = mine.role; s.isHost = mine.isHost; s.place = mine.place || s.place; }
+    if (mine) { s.myRole = mine.role; s.isHost = mine.isHost; }
     s.timeOfDay = m.timeOfDay || s.timeOfDay;
     s.netStatus = 'online';
   });
   lastReject = '';
   mirror(m.ledger || []);
+  const mine = (m.players || []).find((p: PlayerInfo) => p.clientId === getState().clientId) as any;
+  if (mine?.place && isOpenPlace(mine.place)) {
+    if (resuming) {
+      // Back after a reload or lock screen: restore place and position (world listens for 'player.restore').
+      setPlace(mine.place, true);
+      if (mine.pos) (bus as any).emit('player.restore', { place: mine.place, x: mine.pos.x, z: mine.pos.z, heading: mine.pos.heading });
+    } else mutate((st) => { st.place = mine.place; });
+  }
+  resuming = false;
   bus.emit('time.advance', { timeOfDay: getState().timeOfDay });
 }
 
@@ -212,7 +223,7 @@ function onDeal(m: any) {
 function wireNet() {
   bus.on('net.status', ({ status }) => mutate((s) => { s.netStatus = status; }));
   bus.on('net.welcome', onWelcome);
-  bus.on('net.reject', ({ reason }) => { lastReject = reason; mutate((s) => { s.netStatus = 'off'; }); });
+  bus.on('net.reject', ({ reason }) => { resuming = false; lastReject = reason; mutate((s) => { s.netStatus = 'off'; }); });
   bus.on('net.players', ({ players }) => mutate((s) => {
     s.players = players;
     const mine = players.find((p) => p.clientId === s.clientId);
@@ -244,6 +255,15 @@ function wireNet() {
     const paper = await ai.newspaper({ mode: 'group', players: playersForPaper(logs) });
     bus.emit('room.newspaper', { paper });
   });
+}
+
+/** Boot: if this clientId was in a room, rejoin through the same path the title uses (room.join). Call after initNet(). */
+export function resumeRoom(): boolean {
+  const saved = getSavedRoom();
+  if (!saved) return false;
+  resuming = true;
+  (bus as any).emit('room.join', { code: saved.code, name: saved.name, role: saved.role });
+  return true;
 }
 
 function genCode(): string {
