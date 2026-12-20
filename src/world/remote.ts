@@ -93,13 +93,13 @@ function sync(players: PlayerInfo[], taken: any) {
   if (added) announce();   // let the newcomer see where we stand
 }
 
-// Welcome may carry the saved position of the local player (reconnect): apply it.
-function restoreMine(players: any[]) {
-  const me: any = players.find(p => p.clientId === myId);
-  if (!me || !W.hero || typeof me.x !== 'number' || typeof me.z !== 'number') return;
-  if (me.place && me.place !== W.place) buildPlace(me.place);
-  W.hero.position.set(me.x, 0, me.z); W.target = null;
-  if (typeof me.heading === 'number') W.heading = me.heading;
+// systems emits player.restore after a reconnect welcome: teleport the local player.
+function restoreMine(m: { place: PlaceId; x: number; z: number; heading: number }) {
+  if (!W.hero) return;
+  if (m.place && m.place !== W.place) buildPlace(m.place);
+  W.hero.position.set(m.x, 0, m.z); W.target = null;
+  if (typeof m.heading === 'number') W.heading = m.heading;
+  announce();
 }
 
 // ---------- local position out
@@ -180,8 +180,9 @@ export function updateBubbles2() {
 
 // ---------- bus wiring
 export function initRemote() {
-  bus.on('net.welcome', m => { myId = m.you; netOn = true; sync(m.players, m.rolesTaken); restoreMine(m.players); announce(); });
+  bus.on('net.welcome', m => { myId = m.you; netOn = true; sync(m.players, m.rolesTaken); announce(); });
   bus.on('net.players', m => sync(m.players, m.rolesTaken));
+  bus.on('player.restore', m => restoreMine(m));
   bus.on('net.pos', m => onRemotePos(m));
   bus.on('net.travel', m => { const a = avatars.get(m.from); if (a && a.place !== m.place) { a.place = m.place; a.buf.length = 0; a.root.position.set(SPAWN.x, 0, SPAWN.z); } });
   bus.on('net.left', m => { const a = avatars.get(m.clientId); if (a) dispose(a); });
