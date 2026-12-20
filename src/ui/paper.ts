@@ -2,7 +2,7 @@
 import { bus } from '../types/events';
 import type { Effects, Newspaper } from '../types/net';
 import { $, el, st, emitPending, toast } from './ctx';
-import { esc, rs, winLine } from './data';
+import { esc, rs, winLine, oopsLine } from './data';
 
 const ACTION_IDEAS = ['I sing on Marine Drive for tips', 'I help a tourist find Gateway of India', 'I bargain for a fake Rolex'];
 
@@ -16,11 +16,18 @@ function fxChips(e?: Effects) {
   return c.length ? `<div class="fxrow">${c.join('')}</div>` : '';
 }
 
+function storyHeading(e?: Effects) {
+  const m = e?.money || 0, r = e?.reputation || 0;
+  if (m > 0 || r > 0) return winLine();
+  if (m < 0 || r < 0) return oopsLine();
+  return 'Arre, kuch nahi hua';
+}
+
 let storyEl: HTMLElement | null = null;
 export function showStory(text: string, effects?: Effects) {
   storyEl?.remove();
   storyEl = el('div', 'modal');
-  storyEl.innerHTML = `<div class="card story" role="dialog" aria-label="Story"><p class="kick">${esc(winLine())}</p><p class="body">${esc(text)}</p>${fxChips(effects)}<button class="btn big b1" type="button" data-ok>Aage badho</button></div>`;
+  storyEl.innerHTML = `<div class="card story" role="dialog" aria-label="Story"><p class="kick">${esc(storyHeading(effects))}</p><p class="body">${esc(text)}</p>${fxChips(effects)}<button class="btn big b1" type="button" data-ok>Aage badho</button></div>`;
   document.body.appendChild(storyEl);
   storyEl.addEventListener('click', (e: any) => { if (e.target === storyEl || e.target.closest('[data-ok]')) { storyEl.remove(); storyEl = null; } });
 }
