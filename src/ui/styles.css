@@ -1,0 +1,48 @@
+:root{color-scheme:dark;--ink:#F4F1EA;--gold:#FFC93C;--orange:#F2A541;--night:#0b0e26}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+canvas{display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none;z-index:3}
+.hud>*{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.place{font:800 26px/1 'Baloo 2',sans-serif;color:var(--gold);text-shadow:0 2px 12px #000}
+.chip{background:rgba(11,14,38,.7);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);padding:5px 10px;border-radius:12px;font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center}
+.bar{width:64px;height:8px;border-radius:4px;background:#3b4560;overflow:hidden}.bar i{display:block;height:100%;width:62%;background:#5DCAA5}
+.btn{height:40px;padding:0 14px;border-radius:22px;border:0;font:600 15px Inter,sans-serif;cursor:pointer}
+.b1{background:var(--orange);color:#1B1F3B}.b2{background:rgba(11,14,38,.6);color:var(--ink);border:2px solid var(--ink)}
+.bub{position:fixed;transform:translate(-50%,-100%);pointer-events:none;background:#F4F1EA;color:#1B1F3B;font-weight:600;font-size:14px;padding:7px 12px;border-radius:14px 14px 14px 3px;max-width:240px;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:2}
+.name{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:700 13px Inter,sans-serif;color:var(--gold);text-shadow:0 1px 6px #000;white-space:nowrap;z-index:2}
+.talk{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3;display:none;height:52px;padding:0 22px;border-radius:26px;border:0;background:var(--gold);color:#1B1F3B;font:700 17px Inter,sans-serif;box-shadow:0 0 30px rgba(255,201,60,.55);cursor:pointer}
+.sheet{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));max-height:62vh;display:none;flex-direction:column;background:rgba(11,14,38,.92);backdrop-filter:blur(12px);border:1px solid rgba(255,201,60,.35);border-radius:22px;z-index:4;overflow:hidden}
+.sh{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.av{width:40px;height:40px;border-radius:50%;flex:none}
+.sh b{font:800 20px/1 'Baloo 2',sans-serif;color:var(--gold)}.sh small{display:block;opacity:.75;font-size:13px}
+.x{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:82%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.4}
+.them{background:#F4F1EA;color:#1B1F3B;border-bottom-left-radius:4px;align-self:flex-start}
+.me{background:var(--orange);color:#1B1F3B;border-bottom-right-radius:4px;align-self:flex-end}
+.fx{align-self:center;font-size:13px;color:var(--gold);font-weight:600}
+.sheet form{display:flex;gap:8px;padding:10px 12px 6px}
+.sheet input{flex:1;height:48px;border-radius:12px;border:2px solid var(--orange);background:#070920;color:var(--ink);font-size:16px;padding:0 12px}
+.go{width:48px;height:48px;border-radius:12px;border:0;background:var(--orange);color:#1B1F3B;font-size:22px;font-weight:800;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 12px 12px}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,.25);background:rgba(46,74,92,.6);color:var(--ink);font-size:14px;cursor:pointer}
+.hint{position:fixed;left:12px;bottom:14px;max-width:min(560px,calc(100% - 200px));transition:opacity .6s;pointer-events:none;font-size:13px;background:rgba(11,14,38,.7);padding:6px 12px;border-radius:12px;z-index:2}
+.snd{position:fixed;right:12px;bottom:14px;z-index:3}
+.tb{color:var(--ink);cursor:pointer;font-family:Inter,sans-serif;min-height:36px}
+#mini{position:fixed;right:12px;bottom:70px;width:150px;height:150px;border-radius:50%;z-index:3;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#citymap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,7,20,.7);z-index:6;padding:12px}
+.cm{background:#0b0e26;border:1px solid rgba(255,201,60,.4);border-radius:22px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.cmh{display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap}.cmh b{font:800 24px/1 'Baloo 2',sans-serif;color:var(--gold)}.cmh span{font-size:13px;opacity:.8;flex:1}
+.cm svg{width:100%;height:auto;max-height:76vh;display:block}
+.pin{cursor:pointer}.pin circle{fill:#F2A541;stroke:#0b0e26;stroke-width:2}.pin text{fill:#F4F1EA;font:700 11px Inter,sans-serif;paint-order:stroke;stroke:#0b0e26;stroke-width:3}
+.pin.here circle{fill:#FFC93C;stroke:#fff;stroke-width:3}.pin.lock{cursor:default;opacity:.55}.pin.lock circle{fill:#8a8f9a}.pin:focus{outline:none}.pin:focus circle{stroke:#fff;stroke-width:3}
+.sea{fill:#9fd3e6;font:italic 10px Inter,sans-serif;opacity:.7}
+#trip{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0e26;z-index:7}
+#trip b{font:800 30px 'Baloo 2',sans-serif;color:var(--gold);text-align:center;padding:0 16px}
+.tr{width:260px;height:44px;border-radius:10px;background:repeating-linear-gradient(90deg,#a0323f 0 56px,#ffd27a 56px 64px);animation:slide .5s linear infinite}
+@keyframes slide{from{background-position:0 0}to{background-position:64px 0}}
+@media (max-width:700px){#mini{width:110px;height:110px;bottom:66px}}
+@media (max-width:700px){.place{font-size:22px}.hint{display:none}}

@@ -1,0 +1,53 @@
+import * as THREE from 'three';
+import { W, still } from './ctx';
+import { mountCanvas, createComposer, onResize, comp, C } from './renderer';
+import { buildPlace } from './places';
+import { createNpcs, createStalls, initLabels, updateNearNpcs, updateBubbles } from './npcs';
+import { createCrowd, createIdle, createHero, updateCrowd } from './people';
+import { createVehicles, createTrain, updateVehicles } from './vehicles';
+import { createRain, updateRain } from './rain';
+import { initInput, updateHero } from './input';
+import { updateCamera } from './camera';
+import { mountMini, drawMini } from './minimap';
+import { mountCityMap, initCityMap } from './cityMap';
+
+export { cycleTime, toggleRain } from './timeOfDay';
+
+// Call after the UI markup is mounted. The construction order below is the concept's order:
+// it fixes the random-number sequence, so the city looks exactly the same.
+export function initWorld(dialogue: any) {
+  mountCanvas(); mountMini(); mountCityMap();
+  createNpcs(dialogue);
+  createStalls();
+  createVehicles();
+  createCrowd();
+  createIdle();
+  createHero();
+  createTrain();
+  createRain();
+  createComposer();
+  initLabels();
+  initCityMap();
+  initInput();
+  buildPlace('andheri');
+  addEventListener('resize', onResize);
+  C.position.set(-9.5, 3.2, 0.2);
+  frame();
+}
+
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  updateHero(dt, t);
+  updateNearNpcs(t);
+  if (!still) {
+    updateCrowd(dt, t);
+    updateVehicles(dt);
+    updateRain(dt);
+    for (const s of W.steam) { s.userData.t = (s.userData.t + dt * .5) % 1; const k = s.userData.t; s.position.set(-.4 + Math.sin(k * 9) * .1, 1.4 + k * 1.4, 0); s.material.opacity = .3 * (1 - k); s.scale.setScalar(.6 + k * 1.6) }
+    W.ring.material.opacity = .45 + Math.sin(t * 4) * .25;
+  }
+  updateBubbles(dt, t);
+  updateCamera(dt);
+  drawMini(); comp.render(); requestAnimationFrame(frame);
+}
