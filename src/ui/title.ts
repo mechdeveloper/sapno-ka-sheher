@@ -15,8 +15,8 @@ let curCode = '';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const makeCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 
-export const hideTitle = () => { if (root) root.style.display = 'none'; };
-export const showTitle = () => { if (root) root.style.display = 'flex'; };
+export const hideTitle = () => { if (root) root.style.display = 'none'; document.body.classList.remove('intitle'); };
+export const showTitle = () => { if (root) root.style.display = 'flex'; document.body.classList.add('intitle'); };
 
 /** Name of the player who holds a role (rolesTaken values may be a name or a clientId). */
 function holder(role: RoleId): string {
@@ -31,8 +31,9 @@ export function initTitle() {
   root.id = 'title';
   root.setAttribute('aria-label', 'Sapno Ka Sheher');
   document.body.appendChild(root);
+  document.body.classList.add('intitle');
 
-  bus.on('net.players', (m) => { taken = m.rolesTaken || {}; refreshRoles(); });
+  bus.on('net.players', (m) => { if (root.style.display === 'none' && !document.getElementById('pkRoles')) return; taken = m.rolesTaken || {}; refreshRoles(); });
   bus.on('net.welcome', (m) => { taken = m.rolesTaken || {}; clearTimeout(joinTimer); joining = false; hideTitle(); });
   bus.on('net.reject', (m) => {
     clearTimeout(joinTimer); joining = false;
@@ -41,6 +42,7 @@ export function initTitle() {
     const go = document.getElementById('pkGo') as HTMLButtonElement;
     if (go) go.textContent = 'Enter the city';
     refreshRoles();
+    if (curCode && root.style.display !== 'none') bus.emit('room.peek', { code: curCode });
   });
   // Anything that proves the game is running hides the title (test hooks skip the buttons).
   for (const n of ['travel', 'talk.reply', 'story.card', 'state.changed'] as const) {
@@ -84,7 +86,7 @@ function rolesHTML() {
 }
 
 function showPicker(code: string, isHost: boolean) {
-  curCode = code; sel = null; joining = false;
+  curCode = code; sel = null; joining = false; taken = {};
   const link = roomLink(code);
   const saved = localStorage.getItem('sapno.name') || '';
   root.innerHTML = `<div class="rainbg" aria-hidden="true"></div><div class="skyline" aria-hidden="true"></div>
@@ -118,6 +120,7 @@ ${isHost ? `<img class="qr" id="pkQr" alt="QR code to join room ${code}" width="
     joinTimer = setTimeout(() => { joining = false; $('pkErr').textContent = 'Room se connect nahi ho paya. Code check karo ya dobara try karo.'; $('pkGo').textContent = 'Enter the city'; refreshRoles(); }, 12000);
   });
   refreshRoles();
+  if (!isHost) bus.emit('room.peek', { code });
 }
 
 function refreshRoles() {
@@ -131,7 +134,7 @@ function refreshRoles() {
     b.classList.toggle('taken', !!who);
     b.classList.toggle('on', sel === r);
     b.setAttribute('aria-pressed', String(sel === r));
-    b.querySelector('em').textContent = who ? 'Taken \u00B7 ' + who : sel === r ? 'You' : r === 'naya' ? 'Open to all' : 'Open';
+    b.querySelector('em').textContent = who ? 'Taken \u00B7 ' + who : sel === r ? 'Selected' : r === 'naya' ? 'Open to all' : 'Open';
   });
   const go = document.getElementById('pkGo') as HTMLButtonElement;
   const name = (document.getElementById('pkName') as HTMLInputElement)?.value.trim();
