@@ -4,8 +4,8 @@ import type { EventEffect, Newspaper, NpcOfferKind, PlaceId, RecentDeal } from '
 import * as fallbacks from '../ai/fallbacks';
 import { BALANCE as B } from './balance';
 
-const mods = import.meta.glob('../ai/client.ts', { eager: true }) as Record<string, any>;
-const ai: any = Object.values(mods)[0] || null;
+import * as ai from '../ai/client';
+import { getState } from './state';
 
 const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -48,9 +48,9 @@ function scriptedTalk(npcId: string, text: string): TalkResult {
 }
 
 export async function talk(npcId: string, text: string, ctx: TalkCtx): Promise<TalkResult> {
-  if (ai?.talk) {
+  if (ai.talk) {
     try {
-      const r: any = await withTimeout(Promise.resolve(ai.talk({ npcId, text, playerText: text, state: ctx, ...ctx })), CALL_MS);
+      const r: any = await withTimeout(Promise.resolve(ai.talk(npcId, text, getState())), CALL_MS);
       if (r && typeof r.reply === 'string' && r.reply) {
         const o = r.offer;
         const res: TalkResult = {
@@ -58,7 +58,7 @@ export async function talk(npcId: string, text: string, ctx: TalkCtx): Promise<T
           relationshipChange: num(r.relationshipChange ?? r.relationship_change),
           memoryNote: r.memoryNote ?? r.memory_note,
           score: r.score === undefined ? undefined : num(r.score),
-          offer: o && o.kind ? { kind: o.kind, price: num(o.price), dest: o.dest } : undefined,
+          offer: o && (o.id || o.kind) ? { kind: o.id ?? o.kind, price: num(o.price), dest: o.dest } : undefined,
           source: r.source === 'claude' ? 'claude' : 'fallback',
         };
         // Offline fallback replies may carry no offer; add the scripted one so offers always appear.
@@ -77,9 +77,9 @@ export async function talk(npcId: string, text: string, ctx: TalkCtx): Promise<T
 export interface ActResult { narration: string; effects: { money?: number; energy?: number; reputation?: number }; timeCost: number; lifeLog: string; source: 'claude' | 'fallback' }
 
 export async function act(text: string, ctx: { place: string; timeOfDay: string; state: any }): Promise<ActResult> {
-  if (ai?.act) {
+  if (ai.act) {
     try {
-      const r: any = await withTimeout(Promise.resolve(ai.act({ text, place: ctx.place, timeOfDay: ctx.timeOfDay, state: ctx.state })), CALL_MS);
+      const r: any = await withTimeout(Promise.resolve(ai.act(text, getState())), CALL_MS);
       if (r && typeof r.narration === 'string') {
         return {
           narration: r.narration, effects: r.effects || {}, timeCost: num(r.timeCost ?? r.time_cost),
@@ -98,11 +98,11 @@ const DEFAULT_EVENT = { title: 'Chai break', text: 'The whole street stops for c
 
 export async function cityEvent(place: string, recentDeals: RecentDeal[]): Promise<{ title: string; text: string; effects: EventEffect }> {
   let r: any = null;
-  if (ai?.event) {
-    try { r = await withTimeout(Promise.resolve(ai.event({ place, recentDeals })), CALL_MS); } catch { r = null; }
+  if (ai.cityEvent) {
+    try { r = await withTimeout(Promise.resolve(ai.cityEvent(place, recentDeals)), CALL_MS); } catch { r = null; }
   }
   if (r && r.title && r.effects?.kind) return { title: String(r.title), text: String(r.text || '').slice(0, B.clamp.event.textChars), effects: r.effects };
-  const list: any[] = (fallbacks as any).SCRIPTED_EVENTS || (fallbacks as any).CITY_EVENTS || (fallbacks as any).EVENT_FALLBACKS || [];
+  const list: any[] = (fallbacks as any).CITY_EVENTS || [];
   const pick = list.length ? list[Math.floor(Math.random() * list.length)] : null;
   if (pick?.title && pick?.effects?.kind) return { title: pick.title, text: String(pick.text || '').slice(0, B.clamp.event.textChars), effects: pick.effects };
   return DEFAULT_EVENT;
@@ -124,14 +124,14 @@ function templatePaper(inp: PaperInput): Newspaper {
 }
 
 export async function newspaper(inp: PaperInput): Promise<Newspaper> {
-  if (ai?.newspaper) {
-    try {
-      const r: any = await withTimeout(Promise.resolve(ai.newspaper(inp.mode === 'solo' ? { ...inp, ...inp.players[0] } : inp)), CALL_MS + 6000);
-      const p: Newspaper | undefined = r?.paper ?? r;
-      if (p && typeof p.headline === 'string' && p.headline.trim()) {
-        return { headline: p.headline, subhead: p.subhead || '', story: p.story || '', pull_quotes: Array.isArray(p.pull_quotes) ? p.pull_quotes : ((p as any).pull_quote ? [(p as any).pull_quote] : []), sidebar_fact: p.sidebar_fact || '' };
-      }
-    } catch { /* fall through */ }
-  }
+  try {
+    const r: any = await withTimeout(Promise.resolve(inp.mode === 'solo'
+      ? ai.newspaperSolo({ name: inp.players[0]?.name, role: inp.players[0]?.role, log: inp.players[0]?.log || [], state: { money: inp.players[0]?.money ?? 0, energy: getState().energy, reputation: inp.players[0]?.reputation ?? 0, place: getState().place, timeOfDay: getState().timeOfDay } })
+      : ai.newspaperGroup(inp.players as any)), CALL_MS + 6000);
+    const p: Newspaper | undefined = r;
+    if (p && typeof p.headline === 'string' && p.headline.trim()) {
+      return { headline: p.headline, subhead: p.subhead || '', story: p.story || '', pull_quotes: Array.isArray(p.pull_quotes) ? p.pull_quotes : [], sidebar_fact: p.sidebar_fact || '' };
+    }
+  } catch { /* fall through */ }
   return templatePaper(inp);
 }
