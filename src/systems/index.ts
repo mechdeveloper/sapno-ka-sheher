@@ -98,7 +98,7 @@ async function onTalk(npcId: string, text: string) {
   const s0 = getState();
   const key = npcId;
   const mem = s0.npcs[key] || { relationship: 0, memories: [] };
-  const res = await ai.talk(canon(npcId), text, {
+  const res = await ai.talk(ai.isShop(npcId) ? npcId : canon(npcId), text, {
     money: s0.money, energy: s0.energy, reputation: s0.reputation, timeOfDay: s0.timeOfDay, place: s0.place,
     relationship: mem.relationship, memories: mem.memories.slice(-B.clamp.memoriesSent),
   });
@@ -114,6 +114,11 @@ async function onTalk(npcId: string, text: string) {
       view.dest = r.dest;
       offer = view;
     }
+  }
+  if (ai.isShop(npcId)) {            // shop chats: no NPC memory, no relationship, no offers
+    mutate((st) => { st.lastReply = res.reply; st.lastOffer = null; });
+    bus.emit('talk.reply', { npcId, reply: res.reply, relationshipChange: 0, source: res.source });
+    return;
   }
   const rel = clamp(Math.round(res.relationshipChange || 0), -B.clamp.talk.relationship, B.clamp.talk.relationship);
   mutate((s) => {

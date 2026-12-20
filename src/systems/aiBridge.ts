@@ -39,7 +39,13 @@ export function scriptedOffer(npcId: string, text: string): TalkResult['offer'] 
   return undefined;
 }
 
+export const isShop = (id: string) => /^shop:/i.test(id);
+
 function scriptedTalk(npcId: string, text: string): TalkResult {
+  if (isShop(npcId)) {
+    const rs: string[] = (fallbacks as any).SHOP_FALLBACK?.replies || ['Aaiye, aaiye! Batao?'];
+    return { reply: rs[Math.floor(Math.random() * rs.length)], relationshipChange: 0, source: 'fallback' };
+  }
   const fb = (fallbacks as any).NPC_FALLBACKS?.[npcId];
   const replies: string[] = fb?.replies || ['Haan boss, bolo.'];
   const reply = replies[Math.floor(Math.random() * replies.length)];
@@ -62,7 +68,7 @@ export async function talk(npcId: string, text: string, ctx: TalkCtx): Promise<T
           source: r.source === 'claude' ? 'claude' : 'fallback',
         };
         // Offline fallback replies may carry no offer; add the scripted one so offers always appear.
-        if (res.source === 'fallback' && !res.offer) {
+        if (res.source === 'fallback' && !res.offer && !isShop(npcId)) {
           const s = scriptedTalk(npcId, text);
           res.offer = s.offer;
           if (npcId === 'dolly') res.score = s.score;
