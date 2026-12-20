@@ -46,7 +46,7 @@ export function initChat() {
     const bubble = thinkEl; done();
     if (bubble) bubble.textContent = m.reply;
     if (m.relationshipChange) { const f = document.createElement('div'); f.className = 'fx'; f.textContent = `${open.name} will remember this`; msgs.appendChild(f); }
-    if (m.offer) {
+    if (m.offer && !String(open.id).startsWith('shop')) {
       const o = m.offer;
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'offerbtn';
