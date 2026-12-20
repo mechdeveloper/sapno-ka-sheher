@@ -255,6 +255,12 @@ export class Room extends DurableObject<Env> {
     if (!msg || typeof msg !== 'object' || typeof (msg as any).type !== 'string') return;
 
     if (msg.type === 'join') return this.onJoin(ws, msg);
+    if ((msg as any).type === 'peek') {
+      // read-only roster for the role picker: no player is created, nothing is stored
+      this.send(ws, { type: 'players', ...this.roster() });
+      try { ws.close(1000, 'peek'); } catch { /* ignore */ }
+      return;
+    }
     const me = this.playerOf(ws);
     if (!me) return;
     switch (msg.type) {

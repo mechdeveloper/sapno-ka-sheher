@@ -126,6 +126,21 @@ function leave() {
   setStatus('off');
 }
 
+function peek(c: string) {
+  const sock = new WebSocket(`${ROOM_URL}/room/${c}`);
+  const done = () => { clearTimeout(t); try { sock.close(); } catch { /* ignore */ } };
+  const t = setTimeout(done, 15_000);
+  sock.onopen = () => { try { sock.send(JSON.stringify({ type: 'peek' })); } catch { done(); } };
+  sock.onmessage = (ev) => {
+    try {
+      const m = JSON.parse(ev.data);
+      if (m.type === 'players') bus.emit('net.players', { players: m.players, rolesTaken: m.rolesTaken });
+    } catch { /* ignore */ }
+    done();
+  };
+  sock.onerror = done;
+}
+
 export function initNet() {
   if (started) return;
   started = true;
@@ -142,6 +157,10 @@ export function initNet() {
     connect();
   });
   bus.on('room.leave', leave);
+  bus.on('room.peek', ({ code: c }) => {
+    const w = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (w) peek(w);
+  });
 
   bus.on('pos.local', (p) => {
     if (status !== 'online') return;
