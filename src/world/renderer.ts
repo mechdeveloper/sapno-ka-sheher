@@ -8,7 +8,7 @@ import { G } from './ctx';
 export const R = new THREE.WebGLRenderer({ antialias: true });
 export let pixelCap = 1.75;
 R.setPixelRatio(Math.min(devicePixelRatio, pixelCap)); R.setSize(innerWidth, innerHeight);
-R.domElement.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;display:block';
+R.domElement.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block';
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
 export const S = new THREE.Scene(); S.background = new THREE.Color(0x141a3d); S.fog = new THREE.FogExp2(0x141a3d, 0.02);
 export const C = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 160);
@@ -35,7 +35,8 @@ export function setPixelCap(cap: number) {
 
 // Fill the whole window on any size and orientation: no letterboxing.
 export function onResize() {
-  const w = innerWidth, h = innerHeight;
+  const vv = window.visualViewport, el = R.domElement;
+  const w = Math.round(el.clientWidth || vv?.width || innerWidth), h = Math.round(el.clientHeight || vv?.height || innerHeight);
   C.aspect = w / h; C.updateProjectionMatrix();
   R.setSize(w, h, false); if (comp) comp.setSize(w, h);
   if (bloom) bloom.resolution.set(w, h);

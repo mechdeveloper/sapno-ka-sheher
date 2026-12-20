@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { W, M, box, tmp, still, hooks } from './ctx';
-import { S, C } from './renderer';
+import { S, C, R } from './renderer';
 import { person } from './people';
 
 // Bodies, positions and outfits only. Lines, opening words, chips and replies come from src/ai/fallbacks.ts.
@@ -43,7 +43,7 @@ export function initLabels(){
 document.getElementById('lay').innerHTML=W.npcs.map(n=>`<div class="name" id="n-${n.id}">${n.name}</div><div class="bub" id="b-${n.id}" style="display:none"></div>`).join('');
 }
 
-export const proj=(p:any,el:any)=>{const s=p.clone().project(C);const vis=s.z<1&&Math.abs(s.x)<1.05&&s.y<1.05&&s.y>-1.05;el.style.display=vis?'block':'none';el.style.left=(s.x*.5+.5)*innerWidth+'px';el.style.top=((-s.y*.5+.5)*innerHeight)+'px';return vis};
+export const proj=(p:any,el:any)=>{const s=p.clone().project(C);const vis=s.z<1&&Math.abs(s.x)<1.05&&s.y<1.05&&s.y>-1.05;el.style.display=vis?'block':'none';el.style.left=(s.x*.5+.5)*R.domElement.clientWidth+'px';el.style.top=((-s.y*.5+.5)*R.domElement.clientHeight)+'px';return vis};
 
 // nearest NPC, turning to face the hero, idle breathing, Talk button
 export function updateNearNpcs(t:number){

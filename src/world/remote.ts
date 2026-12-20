@@ -1,7 +1,7 @@
 // Remote player avatars, speech bubbles and the glue between the world and src/net (via the bus only).
 import * as THREE from 'three';
 import { W, tmp } from './ctx';
-import { S } from './renderer';
+import { S, C } from './renderer';
 import { person, swing } from './people';
 import { setRolesTaken, proj } from './npcs';
 import { bus } from '../types/events';
@@ -34,7 +34,7 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
 }
 function mkSprite(tex: any, sx: number, sy: number, y: number) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false, toneMapped: false }));
-  s.scale.set(sx, sy, 1); s.position.y = y; s.renderOrder = 10; return s;
+  s.scale.set(sx, sy, 1); s.userData.base = [sx, sy]; s.position.y = y; s.renderOrder = 10; return s;
 }
 function nameTag(name: string) {
   const m = document.createElement('canvas').getContext('2d'); m.font = '700 46px Inter, sans-serif';
@@ -124,8 +124,10 @@ export function updateRemotes(dt: number, t: number) {
     }
     a.root.rotation.y += angDiff(a.root.rotation.y, h) * Math.min(1, dt * 10);
     swing(a.root, moving ? .6 : 0, t * 9);
+    // cap the on-screen size of tag and badge when the avatar is close to the camera
+    const k = Math.min(1, Math.max(.35, a.root.position.distanceTo(C.position) / 8));
+    for (const ch of a.root.children) if (ch.isSprite) ch.scale.set(ch.userData.base[0] * k, ch.userData.base[1] * k, 1);
   }
-  updateBubbles2();
 }
 
 export function onRemotePos(m: { from: string; place: PlaceId; x: number; z: number; heading: number; moving: boolean }) {
@@ -154,13 +156,15 @@ export function showBubble(clientId: string, text: string) {
   if (!b) { const el = document.createElement('div'); el.className = 'bub'; el.style.display = 'none'; (document.getElementById('lay') || document.body).appendChild(el); b = { el, until: 0 }; bubbles.set(clientId, b); }
   b.el.textContent = String(text).slice(0, 80); b.until = performance.now() + BUBBLE_MS;
 }
-function updateBubbles2() {
+/** Call after the camera moved this frame so bubbles stay pinned to the head. */
+export function updateBubbles2() {
+  C.updateMatrixWorld();
   const now = performance.now();
   for (const [id, b] of bubbles) {
     const mine = id === myId, a = avatars.get(id);
     const obj = mine ? W.hero : a?.root;
     if (!obj || now > b.until || (!mine && !obj.visible)) { b.el.style.display = 'none'; if (now > b.until) { b.el.remove(); bubbles.delete(id); } continue; }
-    proj(tmp.set(obj.position.x, mine ? 2.7 : 3.5, obj.position.z), b.el);
+    proj(tmp.set(obj.position.x, mine ? 2.75 : 3.4, obj.position.z), b.el);
   }
 }
 

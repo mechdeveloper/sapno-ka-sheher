@@ -16,7 +16,7 @@ export function initInput(){
 R.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false}});
 R.domElement.addEventListener('pointermove',e=>{if(!drag||!(e.buttons||e.pointerType==='touch'))return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6||drag.moved){drag.moved=true;W.camYawV-=dx*.006;drag.x=e.clientX}});
 R.domElement.addEventListener('wheel',e=>{W.camDist=Math.max(-3,Math.min(8,W.camDist+e.deltaY*.01))},{passive:true});
-R.domElement.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.moved||hooks.isOpen())return;v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,C);
+R.domElement.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.moved||hooks.isOpen())return;v2.set(e.clientX/R.domElement.clientWidth*2-1,-(e.clientY/R.domElement.clientHeight)*2+1);ray.setFromCamera(v2,C);
 const hitN=ray.intersectObjects(W.npcObjs.filter((o:any)=>o.visible),true)[0];const hitR=pickRemote(ray);
 if(hitR&&(!hitN||hitR.distance<=hitN.distance)){bus.emit('player.tap',{clientId:hitR.id});return}
 if(hitN){let o:any=hitN.object;while(o&&!o.userData.npc)o=o.parent;if(o){const off=tmp.copy(W.hero.position).sub(o.position).setY(0).normalize().multiplyScalar(1.4);W.target=o.position.clone().add(off);W.target.userData=o;return}}

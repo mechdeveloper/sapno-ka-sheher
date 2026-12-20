@@ -12,7 +12,7 @@ import { mountMini, drawMini } from './minimap';
 import { mountCityMap, initCityMap } from './cityMap';
 import { bus } from '../types/events';
 import { setTimeOfDay } from './timeOfDay';
-import { initRemote, updateRemotes } from './remote';
+import { initRemote, updateRemotes, updateBubbles2 } from './remote';
 import { setPerformanceMode, isPhone, samplePerf } from './perf';
 
 export { cycleTime, toggleRain, setTimeOfDay } from './timeOfDay';
@@ -65,7 +65,8 @@ function frame() {
     for (const s of W.steam) { s.userData.t = (s.userData.t + dt * .5) % 1; const k = s.userData.t; s.position.set(-.4 + Math.sin(k * 9) * .1, 1.4 + k * 1.4, 0); s.material.opacity = .3 * (1 - k); s.scale.setScalar(.6 + k * 1.6) }
     W.ring.material.opacity = .45 + Math.sin(t * 4) * .25;
   }
-  updateBubbles(dt, t);
   updateCamera(dt);
+  C.updateMatrixWorld();
+  updateBubbles(dt, t); updateBubbles2();
   drawMini(); comp.render(); requestAnimationFrame(frame);
 }
