@@ -14,6 +14,7 @@ function initialState(): GameState {
     timeOfDay: 'Afternoon', place: 'andheri', demoMode: false, performanceMode: false,
     npcs: {}, lifeLog: [], lastReply: '', lastOffer: null, headline: '',
     roomCode: q.get('room') ?? '', clientId: q.get('cid') ?? '', isHost: false, players: [], myRole: null,
+    stall: { owned: false, spot: null, profit: 0 }, netStatus: 'off', incomingOffer: null, activeEvent: null, paper: null,
   };
 }
 

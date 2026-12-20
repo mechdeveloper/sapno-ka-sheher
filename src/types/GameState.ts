@@ -1,5 +1,5 @@
 // The one typed game state. Lead-owned; other folders request changes from the lead.
-import type { PlaceId, PlayerInfo, RoleId, TimeOfDay } from './net';
+import type { EventEffect, Newspaper, PlaceId, PlayerInfo, RoleId, TimeOfDay } from './net';
 
 export type { PlaceId, PlayerInfo, RoleId, TimeOfDay } from './net';
 
@@ -17,6 +17,8 @@ export interface OfferView {
   dest?: PlaceId;
 }
 
+export interface ActiveEvent { title: string; text: string; effects: EventEffect; until: number }
+
 export interface GameState {
   money: number;          // Rs, start 2000
   energy: number;         // 0..100, start 80
@@ -28,11 +30,17 @@ export interface GameState {
   npcs: Record<string, NpcMemory>;
   lifeLog: string[];
   lastReply: string;
-  lastOffer: OfferView | null;
+  lastOffer: OfferView | null;      // last offer from a Claude NPC
   headline: string;       // newspaper headline once shown, else ''
+  stall: { owned: boolean; spot: string | null; profit: number };
+  // multiplayer
   roomCode: string;       // '' when solo
   clientId: string;
   isHost: boolean;
   players: PlayerInfo[];
   myRole: RoleId | null;
+  netStatus: 'off' | 'connecting' | 'online' | 'reconnecting';
+  incomingOffer: OfferView | null;  // offer from another player waiting for Accept/Decline
+  activeEvent: ActiveEvent | null;
+  paper: Newspaper | null;
 }

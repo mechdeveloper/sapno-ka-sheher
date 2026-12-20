@@ -3,7 +3,10 @@
 
 export type RoleId = 'raju' | 'sunita' | 'pappu' | 'dolly' | 'naya';
 export type PlaceId = 'andheri' | 'csmt' | 'marine' | 'dharavi' | 'bkc';
+/** Deals between players. */
 export type OfferKind = 'chai' | 'vadapav' | 'ride' | 'audition' | 'auto_shift' | 'stall_shift';
+/** Offers from Claude NPCs (applied by systems code, never by reply text). */
+export type NpcOfferKind = 'chai' | 'vadapav' | 'ride' | 'auto_shift' | 'stall_shift' | 'cast_extra' | 'bun_maska' | 'walk';
 export type TimeOfDay = 'Morning' | 'Afternoon' | 'Evening' | 'Night';
 
 export interface Stats { money: number; energy: number; reputation: number }
@@ -31,6 +34,8 @@ export interface EventEffect {
   seconds?: number;
 }
 
+export interface RecentDeal { from: string; to: string; kind: OfferKind; price: number }
+
 export interface PlayerLog { clientId: string; name: string; role: RoleId; lines: string[] }
 
 export interface PaperPlayer { name: string; role: RoleId; money: number; reputation: number; log: string[] }
@@ -48,22 +53,32 @@ export type ClientMsg =
   | { type: 'pos'; place: PlaceId; x: number; z: number; heading: number; moving: boolean }
   | { type: 'chat'; text: string }
   | { type: 'offer'; to: string; kind: OfferKind; price: number; dest?: PlaceId }
-  | { type: 'answer'; offerId: string; accept: boolean; line?: string }
+  | { type: 'answer'; offerId: string; accept: boolean; line?: string }   // line: the actor's filmy line for an audition
+  | { type: 'score'; offerId: string; score: number }                      // Dolly scores 1..10
   | { type: 'travel'; place: PlaceId }
+  | { type: 'job'; kind: NpcOfferKind | 'act'; effects: Effects }          // Naya/NPC job or /act; the room clamps it
+  | { type: 'time_advance' }                                               // a deal or job cost one slot
   | { type: 'logline'; text: string }
-  | { type: 'end_day' };
+  | { type: 'event'; title: string; text: string; effects: EventEffect }   // host only, answer to event_request
+  | { type: 'end_day' }                                                    // host only
+  | { type: 'newspaper'; paper: Newspaper };                               // host only, relayed to all
 
 // ---- Room -> clients
 export type ServerMsg =
   | { type: 'welcome'; you: string; players: PlayerInfo[]; rolesTaken: Partial<Record<RoleId, string>>; ledger: MoneyLedgerEntry[]; timeOfDay: TimeOfDay }
   | { type: 'reject'; reason: string }
+  | { type: 'players'; players: PlayerInfo[]; rolesTaken: Partial<Record<RoleId, string>> } // roster change: join, leave, host handover, reconnect
+  | { type: 'stats'; ledger: MoneyLedgerEntry[] }                                          // authoritative numbers after any change
+  | { type: 'time'; timeOfDay: TimeOfDay }
   | { type: 'pos'; from: string; place: PlaceId; x: number; z: number; heading: number; moving: boolean }
   | { type: 'chat'; from: string; text: string }
   | { type: 'offer'; id: string; from: string; kind: OfferKind; price: number; dest?: PlaceId }
-  | { type: 'deal'; offerId: string; from: string; to: string; kind: OfferKind; price: number; effects: Effects }
-  | { type: 'declined'; offerId: string }
+  | { type: 'audition_line'; offerId: string; from: string; line: string }                 // to Dolly only
+  | { type: 'deal'; offerId: string; from: string; to: string; kind: OfferKind; price: number; effects: Effects; ledger: MoneyLedgerEntry[] }
+  | { type: 'declined'; offerId: string; reason?: string }
   | { type: 'travel'; from: string; place: PlaceId }
-  | { type: 'day_over'; logs: PlayerLog[] }
-  | { type: 'newspaper'; paper: Newspaper }
+  | { type: 'event_request'; recentDeals: RecentDeal[] }                                   // to the host only, every 3 minutes
   | { type: 'event'; title: string; text: string; effects: EventEffect }
+  | { type: 'day_over'; logs: PlayerLog[] }                                                // to the host only
+  | { type: 'newspaper'; paper: Newspaper }
   | { type: 'left'; clientId: string };
