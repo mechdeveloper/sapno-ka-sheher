@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { W, G } from './ctx';
+import { bus } from '../types/events';
 import { R, S, hemi, dl, bloom } from './renderer';
 
 export const TIMES:any[]=[
@@ -18,6 +19,17 @@ W.wetMats.forEach(m=>{m.roughness=W.rainOn?.12:.85;m.metalness=W.rainOn?.35:.05}
 S.traverse((o:any)=>{if(o.userData.umb)o.visible=W.rainOn});W.rain.visible=W.rainOn;
 bloom.strength=T.bloom;R.toneMappingExposure=T.exp;
 document.getElementById('rainBtn').textContent=W.rainOn?'Monsoon: on':'Monsoon: off'}
-export function setTimeOfDay(k:string){const i=TIMES.findIndex(t=>t.k===k);if(i>=0&&i!==W.ti){W.ti=i;applyTime()}}
+// Evening monsoon: about 50% of evenings, same for everyone in a room (hash of the room code), random in solo.
+let roomCode='',autoRain=false,userRain=false;
+bus.on('room.join',e=>{roomCode=String(e.code||'').toUpperCase()});
+bus.on('room.leave',()=>{roomCode=''});
+function eveningRains(){
+if(!roomCode)return Math.random()<.5;
+let h=2166136261;for(let i=0;i<roomCode.length;i++){h^=roomCode.charCodeAt(i);h=Math.imul(h,16777619)}
+return ((h>>>0)>>>7)%2===0}
+export function setTimeOfDay(k:string){const i=TIMES.findIndex(t=>t.k===k);if(i<0||i===W.ti)return;W.ti=i;
+if(k==='Evening'){if(!W.rainOn&&eveningRains()){W.rainOn=true;autoRain=true}}
+else if(autoRain){autoRain=false;if(!userRain)W.rainOn=false}
+applyTime()}
 export function cycleTime(){W.ti=(W.ti+1)%TIMES.length;applyTime()}
-export function toggleRain(){W.rainOn=!W.rainOn;applyTime()}
+export function toggleRain(){W.rainOn=!W.rainOn;userRain=W.rainOn;autoRain=false;applyTime()}
