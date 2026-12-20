@@ -3,7 +3,7 @@
 html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
 canvas{display:block;touch-action:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.hud{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none;z-index:3}
+.hud{position:fixed;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none;z-index:3}
 .hud>*{pointer-events:auto}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .place{font:800 26px/1 'Baloo 2',sans-serif;color:var(--gold);text-shadow:0 2px 12px #000}
@@ -75,7 +75,7 @@ linear-gradient(90deg,transparent 0 6%,#0f1230 6% 14%,transparent 14% 18%,#11143
 radial-gradient(circle at 20% 60%,rgba(255,201,60,.25),transparent 25%),radial-gradient(circle at 75% 50%,rgba(242,165,65,.2),transparent 28%)}
 .tin{position:relative;margin:auto;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));width:min(560px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
 .tin.wide{width:min(980px,100%);text-align:left;align-items:stretch}
-.title h1{margin:0;font:800 clamp(40px,min(13vw,15vh),96px)/.95 'Baloo 2',sans-serif;color:var(--gold);text-shadow:0 4px 30px rgba(255,201,60,.35)}
+.title h1{margin:0;overflow-wrap:normal;font:800 clamp(40px,min(13vw,15vh),96px)/.95 'Baloo 2',sans-serif;color:var(--gold);text-shadow:0 4px 30px rgba(255,201,60,.35)}
 .title .sub{max-width:44ch}
 .tbtns{display:flex;flex-direction:column;gap:12px;width:min(340px,100%)}
 .joinrow{display:flex;gap:10px}
@@ -161,7 +161,7 @@ radial-gradient(circle at 20% 60%,rgba(255,201,60,.25),transparent 25%),radial-g
 @media (max-height:520px){
   .title h1 br{display:none}.title h1{font-size:clamp(30px,10vh,56px)}
   .tin{gap:8px;padding-top:12px;padding-bottom:12px}.title .sub{font-size:13px}
-  .tbtns{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:center}.tbtns>*{flex:1 1 150px}
+  .tbtns{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:center}.tbtns>*{flex:1 1 150px}.tbtns>.joinrow{flex:1 1 240px;min-width:240px}.tbtns>.btn{min-width:150px}
   .btn.big{height:46px}.qr{width:min(150px,40vh)}
   .bigcode{font-size:44px}.codebox{padding:10px}.picker{padding:12px}
   .roles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.role{min-height:48px;padding:4px 10px}
@@ -170,7 +170,7 @@ radial-gradient(circle at 20% 60%,rgba(255,201,60,.25),transparent 25%),radial-g
 
 body.intitle .hud,body.intitle .talk,body.intitle .snd,body.intitle #recon{display:none!important}
 
-.arrive{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px);width:min(420px,calc(100% - 24px));z-index:14;display:flex;flex-direction:column;gap:6px;padding:12px 40px 12px 14px;animation:fadein .25s}
+.arrive{position:fixed;left:50%;transform:translateX(-50%);top:72px;width:min(420px,calc(100% - 24px));z-index:14;display:flex;flex-direction:column;gap:6px;padding:12px 40px 12px 14px;animation:fadein .25s}
 .arrive b{font:800 18px 'Baloo 2',sans-serif;color:var(--gold)}.arrive small{opacity:.85}
 .arrive .x{position:absolute;right:8px;top:8px}
 

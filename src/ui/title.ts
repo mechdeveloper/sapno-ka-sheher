@@ -56,7 +56,7 @@ export function initTitle() {
 function home(err = '') {
   root.innerHTML = `<div class="rainbg" aria-hidden="true"></div><div class="skyline" aria-hidden="true"></div>
 <div class="tin"><p class="kick">Mumbai \u00B7 ek din, ek saath</p>
-<h1 aria-label="Sapno Ka Sheher"><span aria-hidden="true">Sapno Ka<br>Sheher</span></h1>
+<h1 aria-label="Sapno Ka Sheher"><span aria-hidden="true">Sapno Ka <br>Sheher</span></h1>
 <p class="sub">City of Dreams. Send a link, pick who you are in Mumbai and live one day together. Whoever isn't a player is Claude.</p>
 <div class="tbtns">
 <button class="btn big b1" id="tCreate" type="button">Create a city</button>

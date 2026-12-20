@@ -152,6 +152,8 @@ function showArrive() {
   arriveEl.setAttribute('role', 'status');
   arriveEl.innerHTML = `<button class="x" type="button" data-x aria-label="Close">\u2715</button><b>Mumbai mein swagat hai!</b><small>Tap someone nearby, or say hello to the room.</small><div class="chips wrapchips">${CHIPS.map((c) => `<button type="button" data-chip>${c}</button>`).join('')}</div>`;
   document.body.appendChild(arriveEl);
+  const hud = document.getElementById('hud');
+  arriveEl.style.top = (hud ? Math.ceil(hud.getBoundingClientRect().bottom) + 8 : 72) + 'px';
   arriveEl.addEventListener('click', (e: any) => {
     const c = e.target.closest('[data-chip]');
     if (c) { bus.emit('chat.send', { text: c.textContent }); hideArrive(); }
