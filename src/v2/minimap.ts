@@ -93,8 +93,9 @@ export function buildMinimapLayer() {
 }
 
 const arrowPath = (g: CanvasRenderingContext2D, s: number) => {
+  s *= 1.25;
   g.beginPath(); g.moveTo(0, -9 * s); g.lineTo(6 * s, 7 * s); g.lineTo(0, 3.5 * s); g.lineTo(-6 * s, 7 * s); g.closePath();
-  g.fillStyle = C.gold; g.fill(); g.lineWidth = 1.6; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke();
+  g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke();
 };
 const dot = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => {
   g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = C.auto; g.fill(); g.lineWidth = 1; g.strokeStyle = C.ink; g.stroke();
