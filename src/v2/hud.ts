@@ -130,7 +130,7 @@ function contactDown(id: string, x: number, y: number) {
     base.style.left = ox - r + 'px'; base.style.top = oy - r + 'px'; base.style.bottom = 'auto'; base.classList.add('on');
     moveStick(x, y);
   } else if (!lookOwner && x >= W * 0.5) {
-    lookOwner = id; lx = x; ly = y; input.lookSens = PLAY.cam.touchSens;
+    lookOwner = id; lx = x; ly = y; input.lookSens = PLAY.cam.touchSens; input.looking = true;
   }
 }
 function contactMove(id: string, x: number, y: number) {
@@ -139,7 +139,7 @@ function contactMove(id: string, x: number, y: number) {
 }
 function contactUp(id: string) {
   if (id === stickOwner) releaseStick();
-  if (id === lookOwner) lookOwner = '';
+  if (id === lookOwner) { lookOwner = ''; input.looking = false; }
 }
 
 function moveStick(x: number, y: number) {

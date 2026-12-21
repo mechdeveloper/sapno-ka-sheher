@@ -112,12 +112,12 @@ function frame() {
     updateInput(); updateHud();
     if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
     if (takeEdge('interact')) toggleAuto();
-    updatePlayer(dt, cam.yaw, mode === 'play'); diag.playerUpdates++;
+    updatePlayer(dt, cam.yaw, mode === 'play', undefined, cam.following); diag.playerUpdates++;
     updateDrive(dt, mode === 'play'); applySeatPose();
     updateCharacterTest(dt);
     if (mode === 'play') {
       if (drive.active) updateFollowCam(dt, drive.x, drive.y, drive.z, chaseParams(drive.v));
-      else updateFollowCam(dt, player.x, player.y, player.z, PLAY.cam.foot);
+      else updateFollowCam(dt, player.x, player.y, player.z, PLAY.cam.foot, true, { yaw: player.yaw, speed: player.speed });
       focus.set(player.x, 0, player.z); updateLighting(focus);
     } else { updateControls(); updateLighting(); }
     updatePrompt(); updateAudio();

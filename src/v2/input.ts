@@ -6,6 +6,7 @@ export const input = {
   moveX: 0, moveY: 0,          // -1..1, x right, y forward (walking; also steering and gas when driving)
   run: false,
   lookDX: 0, lookDY: 0,        // pixels dragged since last consumed
+  looking: false,              // a finger or the mouse is down on the look area (even if it is not moving right now)
   lookSens: PLAY.cam.mouseSens,   // rad per pixel, set by whoever is dragging (mouse or touch)
   throttle: 0, brake: 0, steer: 0, horn: false,   // driving
 };
@@ -31,7 +32,7 @@ addEventListener('keydown', (e) => {
   held.add(e.code);
 });
 addEventListener('keyup', (e) => { held.delete(e.code); });
-addEventListener('blur', () => { held.clear(); input.lookDX = input.lookDY = 0; });
+addEventListener('blur', () => { held.clear(); input.lookDX = input.lookDY = 0; input.looking = false; });
 
 // call once per frame before anything reads `input`; touch (hud.ts) may then override fields
 export function updateInput() {
@@ -59,11 +60,11 @@ el.addEventListener('contextmenu', (e) => e.preventDefault());
 let lookId = -1, lx = 0, ly = 0;
 el.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'mouse') return;
-  lookId = e.pointerId; lx = e.clientX; ly = e.clientY; el.setPointerCapture(e.pointerId); input.lookSens = PLAY.cam.mouseSens;
+  lookId = e.pointerId; lx = e.clientX; ly = e.clientY; el.setPointerCapture(e.pointerId); input.lookSens = PLAY.cam.mouseSens; input.looking = true;
 });
 el.addEventListener('pointermove', (e) => {
   if (e.pointerId !== lookId) return;
   input.lookDX += e.clientX - lx; input.lookDY += e.clientY - ly; lx = e.clientX; ly = e.clientY;
 });
-const end = (e: PointerEvent) => { if (e.pointerId === lookId) lookId = -1; };
+const end = (e: PointerEvent) => { if (e.pointerId === lookId) { lookId = -1; input.looking = false; } };
 el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
