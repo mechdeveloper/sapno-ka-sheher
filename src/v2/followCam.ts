@@ -9,12 +9,13 @@ import { segmentCam, clearCam, groundY } from './collide';
 export interface CamParams { dist: number; distPortrait: number; pitch: number; pivotH: number; fov: number; fovPortrait: number; }
 export const cam = { yaw: PLAY.player.spawnYaw, pitch: PLAY.cam.foot.pitch, curDist: PLAY.cam.foot.dist, pivot: new THREE.Vector3(), fresh: true, shake: 0, pushX: 0, pushZ: 0,
   idle: 99,          // seconds since the player last dragged the camera
-  following: false,  // true while the camera is swinging behind the character this frame (player.ts then keeps its walking frame)
+  following: false,  // true while the camera is swinging behind the character this frame
+  frameOff: 0,       // walking frame = cam.yaw + frameOff. Non-zero only while pulling back (see below), so the swing does not turn the walk round
 };
 const _want = new THREE.Vector3(), _look = new THREE.Vector3(), _push = { x: 0, z: 0 };
 const C = PLAY.cam;
 
-export function resetFollowCam(x: number, y: number, z: number, params: CamParams) { cam.pivot.set(x, y + params.pivotH, z); cam.fresh = true; cam.pitch = params.pitch; cam.idle = 99; cam.following = false; }
+export function resetFollowCam(x: number, y: number, z: number, params: CamParams) { cam.pivot.set(x, y + params.pivotH, z); cam.fresh = true; cam.pitch = params.pitch; cam.idle = 99; cam.following = false; cam.frameOff = 0; }
 
 // target: where to look at (feet position). lookEnabled false = ignore drags.
 // heading (on foot only): the character's facing direction and speed. While it moves, the camera yaw eases toward that heading
@@ -27,8 +28,24 @@ export function updateFollowCam(dt: number, tx: number, ty: number, tz: number, 
     cam.pitch = Math.max(C.pitchMin, Math.min(C.pitchMax, cam.pitch + look.dy * sens));
     if (look.dx || look.dy || input.looking) cam.idle = 0; else cam.idle += dt;
   }
-  cam.following = !!heading && lookEnabled && cam.idle > C.auto.idle && heading.speed > C.auto.minSpeed;
-  if (cam.following) cam.yaw = wrap(cam.yaw + wrap(heading!.yaw - cam.yaw) * (1 - Math.exp(-C.auto.rate * dt)));
+  cam.following = false;
+  const mag = Math.hypot(input.moveX, input.moveY);
+  if (!heading || !lookEnabled || mag < 0.1) cam.frameOff = 0;   // standing still (or driving, debug camera): walk relative to the camera
+  else {
+    const a = Math.abs(Math.atan2(input.moveX, input.moveY));    // input angle from forward: 0 forward, PI pulling back
+    const back = a > C.auto.backFrom;
+    let delta = 0;
+    if (cam.idle > C.auto.idle && heading.speed > C.auto.minSpeed) {
+      // follow strength: full going forward, gentle sideways (a wide circle), full again when pulling back
+      const w = a <= Math.PI / 2 ? 1 - (1 - C.auto.side) * a / (Math.PI / 2)
+        : a < C.auto.backFrom ? C.auto.side : C.auto.side + (1 - C.auto.side) * Math.min(1, (a - C.auto.backFrom) / (C.auto.backFull - C.auto.backFrom));
+      const cap = C.auto.maxRate * dt;
+      delta = Math.max(-cap, Math.min(cap, wrap(heading.yaw - cam.yaw) * (1 - Math.exp(-C.auto.rate * dt)) * w));
+      cam.yaw = wrap(cam.yaw + delta); cam.following = true;
+    }
+    if (back) cam.frameOff = wrap(cam.frameOff - delta);         // pulling back: the walk keeps the frame it started in, or it would circle for ever
+    else { const r = C.auto.releaseMax * dt; cam.frameOff -= Math.max(-r, Math.min(r, cam.frameOff * (1 - Math.exp(-C.auto.release * dt)))); }
+  }
   const portrait = camera.aspect < 0.8;
   const dist = portrait ? params.distPortrait : params.dist, fov = portrait ? params.fovPortrait : params.fov;
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }

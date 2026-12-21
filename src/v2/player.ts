@@ -28,23 +28,15 @@ function placeVisual() {
 }
 
 // camYaw: the direction the camera looks (forward = (sin yaw, cos yaw)). enabled false = ignore input (debug camera).
-// following: the camera is swinging behind the character this frame (followCam.ts). The input is then read against the camera
-// frame of the moment the input last changed (frameYaw), not the swinging camera, or walking backward would keep turning the
-// character round as the camera comes round. A fresh frame is taken when the input stops, when the camera is not swinging, or
-// when the input direction changes by more than PLAY.cam.auto.relatch.
-let frameYaw = 0, frameAng = 0, framed = false;
-export function updatePlayer(dt: number, camYaw: number, enabled: boolean, dyn?: Dyn[], following = false) {
+// Walking is relative to the camera. frameOff is 0 except while pulling back (followCam.ts), when the walk keeps the frame it
+// started in while the camera swings round behind the character.
+export function updatePlayer(dt: number, camYaw: number, enabled: boolean, dyn?: Dyn[], frameOff = 0) {
   const c = player.char; if (!c) return;
   if (player.onFoot) {
     let mx = enabled ? input.moveX : 0, my = enabled ? input.moveY : 0;
     const mag = Math.hypot(mx, my);
     if (mag > 1) { mx /= mag; my /= mag; }
-    if (mag < 0.1) framed = false;
-    else {
-      const a = Math.atan2(mx, my);                            // 0 = forward, + = right
-      if (!framed || !following || Math.abs(wrapAngle(a - frameAng)) > PLAY.cam.auto.relatch) { frameYaw = camYaw; frameAng = a; framed = true; }
-    }
-    const frame = framed ? frameYaw : camYaw;
+    const frame = camYaw + frameOff;
     const fx = Math.sin(frame), fz = Math.cos(frame);          // forward on the ground, in that frame
     const dx = fx * my + -fz * mx, dz = fz * my + fx * mx;     // right = (-fz, fx)
     const m = Math.hypot(dx, dz);

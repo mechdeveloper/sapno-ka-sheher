@@ -133,11 +133,15 @@ export const PLAY = {
     mouseSens: 0.005, touchSens: 0.006,           // rad per pixel
     follow: 12,                                   // 1/s, how fast the pivot follows the target
     wallPad: 0.3, minDist: 1.2, easeOut: 4,       // m: stay this far from walls, never closer than minDist, ease back out at 4 m/s
-    // On foot the camera swings behind the character's heading while it moves (like GTA): rate 1/s (about 1 s to settle), only
-    // after `idle` seconds without a drag, and only above `minSpeed` m/s. `relatch`: the walking direction is read against the camera
-    // frame of the moment the input changed, so a camera that is swinging does not turn the player round again; a change of the input
-    // direction by more than this angle (rad) takes a fresh frame.
-    auto: { rate: 4, idle: 1.5, minSpeed: 0.3, relatch: 30 * Math.PI / 180 },
+    // On foot the camera swings behind the character's heading while it moves (like GTA), capped at 90 deg/s, gently when moving
+    // sideways, only after `idle` seconds without a drag and only above `minSpeed` m/s.
+    auto: {   // the on-foot camera follows the character's heading (GTA style); see followCam.ts
+      rate: 3, maxRate: Math.PI / 2,               // 1/s ease and rad/s cap (no more than 90 deg/s)
+      idle: 1.5, minSpeed: 0.3,                    // s after the last drag, m/s under which nothing follows
+      side: 0.2,                                   // follow strength while moving sideways (1 = moving forward or pulling back)
+      backFrom: 137 * Math.PI / 180, backFull: 150 * Math.PI / 180,   // input more than this far from forward = pulling back
+      release: 6, releaseMax: Math.PI,             // 1/s and rad/s: how fast the walking frame returns to the camera after a pull-back
+    },
     clear: 2.2, clearY: 1.2, leanIn: 5, leanOut: 2.5, leanLook: 0.6,   // m sideways and m in height the camera keeps from awnings, signs and ceilings (it leans away, 1/s in and out)
   },
   // The auto (Step 6). Kinematic bicycle model on flat ground; arcade numbers.

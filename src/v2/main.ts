@@ -112,7 +112,7 @@ function frame() {
     updateInput(); updateHud();
     if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
     if (takeEdge('interact')) toggleAuto();
-    updatePlayer(dt, cam.yaw, mode === 'play', undefined, cam.following); diag.playerUpdates++;
+    updatePlayer(dt, cam.yaw, mode === 'play', undefined, cam.frameOff); diag.playerUpdates++;
     updateDrive(dt, mode === 'play'); applySeatPose();
     updateCharacterTest(dt);
     if (mode === 'play') {
