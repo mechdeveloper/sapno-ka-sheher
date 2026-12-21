@@ -5,7 +5,7 @@ import { PAL, SHOPS, Shop, Preset, rng, SEED } from './config';
 import { vbox } from './geo';
 import { onTimeChange } from './timeOfDay';
 import { addPool } from './glow';
-import { addBox } from './collide';
+import { addBox, addCamBox } from './collide';
 
 export async function ensureFonts() {
   const t = new Promise(r => setTimeout(r, 2500));
@@ -119,6 +119,17 @@ export class Shopfronts {
     shells.name = 'shop-shells'; shells.castShadow = true; shells.receiveShadow = true; parent.add(shells);
     // a soft warm pool on the footpath and road edge in front of every open shop (same pool mesh as the lamps)
     this.items.forEach(it => { const f = roomFootprint(it); addBox(f.cx, f.cz, f.w, f.d, false); });
+    // camera-only blockers (nobody collides with them): the follow camera keeps out of awnings, signs and room ceilings
+    this.items.forEach(it => {
+      const box = (along: number, w: number, d: number, y0: number, y1: number) => {   // `along`: distance from the wall plane toward the street
+        const cx = it.x + it.dx * along, cz = it.z + it.dz * along;
+        if (it.dz !== 0) addCamBox(cx, cz, w, d, baseY + y0, baseY + y1); else addCamBox(cx, cz, d, w, baseY + y0, baseY + y1);
+      };
+      const len = AD * Math.cos(TILT) + 0.1, sd = Math.max(0.08, it.plate) + 0.04;
+      box(0.05 + len / 2, Math.min(AW, it.w + 1), len, 2.15, 3.05);                    // awning (tilted slab, 2.15 to 3.05 m)
+      box(sd / 2, SIGN_W * Math.min(1, it.w / SIGN_W) + 0.24, sd, 2.9, 5.1);           // sign and its back plate
+      const f = roomFootprint(it); addCamBox(f.cx, f.cz, f.w, f.d, baseY + 2.1, baseY + 2.4);   // room ceiling
+    });
     this.items.forEach(it => addPool(it.x + it.dx * 2.2, it.z + it.dz * 2.2, 3.6, 'shop'));
     onTimeChange((p: Preset) => {
       intMat.color.setScalar(0.62 + p.shopGlow * 0.4);

@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { camera } from './renderer';
 import { PLAY } from './config';
 import { input, takeLook } from './input';
-import { segmentTall, groundY } from './collide';
+import { segmentCam, clearCam, groundY } from './collide';
 
 // Third-person camera: orbits a pivot above the target. Drag rotates it, tall buildings pull it in. Used on foot
 // and (with other numbers, set by drive.ts) in the auto.
 export interface CamParams { dist: number; distPortrait: number; pitch: number; pivotH: number; fov: number; fovPortrait: number; }
-export const cam = { yaw: PLAY.player.spawnYaw, pitch: PLAY.cam.foot.pitch, curDist: PLAY.cam.foot.dist, pivot: new THREE.Vector3(), fresh: true, shake: 0 };
-const _want = new THREE.Vector3(), _look = new THREE.Vector3();
+export const cam = { yaw: PLAY.player.spawnYaw, pitch: PLAY.cam.foot.pitch, curDist: PLAY.cam.foot.dist, pivot: new THREE.Vector3(), fresh: true, shake: 0, pushX: 0, pushZ: 0 };
+const _want = new THREE.Vector3(), _look = new THREE.Vector3(), _push = { x: 0, z: 0 };
 const C = PLAY.cam;
 
 export function resetFollowCam(x: number, y: number, z: number, params: CamParams) { cam.pivot.set(x, y + params.pivotH, z); cam.fresh = true; cam.pitch = params.pitch; }
@@ -24,18 +24,27 @@ export function updateFollowCam(dt: number, tx: number, ty: number, tz: number, 
   const dist = portrait ? params.distPortrait : params.dist, fov = portrait ? params.fovPortrait : params.fov;
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   _want.set(tx, ty + params.pivotH, tz);
-  if (cam.fresh) { cam.pivot.copy(_want); cam.fresh = false; cam.curDist = dist; }
+  const fresh = cam.fresh;
+  if (fresh) { cam.pivot.copy(_want); cam.fresh = false; cam.curDist = dist; }
   else cam.pivot.lerp(_want, 1 - Math.exp(-C.follow * dt));
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
-  // how far can the camera go back before it meets a tall building?
-  const bx = cam.pivot.x - fx * dist * cp, bz = cam.pivot.z - fz * dist * cp;
-  const t = segmentTall(cam.pivot.x, cam.pivot.z, bx, bz, C.wallPad);
-  const allowed = t < 1 ? Math.max(C.minDist, t * dist - C.wallPad) : dist;
-  cam.curDist = allowed < cam.curDist ? allowed : Math.min(allowed, cam.curDist + C.easeOut * dt);
-  const d = cam.curDist;
-  let cx = cam.pivot.x - fx * d * cp, cy = cam.pivot.y + d * sp, cz = cam.pivot.z - fz * d * cp;
+  // 1. the wanted spot behind the target. Awnings, signs and room ceilings are camera blockers: if the spot is within C.clear of
+  //    one (at its height), lean the camera sideways, away from it (toward the road centre when driving along the kerb). Eased.
+  const wx = cam.pivot.x - fx * dist * cp, wy = cam.pivot.y + dist * sp, wz = cam.pivot.z - fz * dist * cp;
+  clearCam(wx, wy, wz, cam.pivot.x, cam.pivot.y, cam.pivot.z, C.clear, C.clearY, _push);
+  const kx = 1 - Math.exp(-(Math.abs(_push.x) > Math.abs(cam.pushX) ? C.leanIn : C.leanOut) * dt), kz = 1 - Math.exp(-(Math.abs(_push.z) > Math.abs(cam.pushZ) ? C.leanIn : C.leanOut) * dt);
+  if (fresh) { cam.pushX = _push.x; cam.pushZ = _push.z; } else { cam.pushX += (_push.x - cam.pushX) * kx; cam.pushZ += (_push.z - cam.pushZ) * kz; }
+  const tx2 = wx + cam.pushX, tz2 = wz + cam.pushZ;
+  // 2. how far along the line from the pivot to that spot before it meets a tall building, an awning, a sign or a ceiling?
+  const lx = tx2 - cam.pivot.x, ly = wy - cam.pivot.y, lz = tz2 - cam.pivot.z, len = Math.hypot(lx, ly, lz);
+  const t = segmentCam(cam.pivot.x, cam.pivot.y, cam.pivot.z, tx2, wy, tz2, C.wallPad);
+  const allowed = t < 1 ? Math.max(C.minDist, t * len - C.wallPad) : len;
+  cam.curDist = fresh ? len : allowed < cam.curDist ? allowed : Math.min(allowed, cam.curDist + C.easeOut * dt);
+  const k = len > 1e-6 ? Math.min(1, cam.curDist / len) : 1;
+  let cx = cam.pivot.x + lx * k, cy = cam.pivot.y + ly * k, cz = cam.pivot.z + lz * k;
   if (cam.shake > 0) { cam.shake = Math.max(0, cam.shake - dt); const a = cam.shake * 0.5; cx += (Math.random() - 0.5) * a; cy += (Math.random() - 0.5) * a; }
   cy = Math.max(cy, groundY(cx, cz) + 0.4);
   camera.position.set(cx, cy, cz);
-  _look.copy(cam.pivot); camera.lookAt(_look);
+  // look partly along the lean too, so leaning away from the shops does not also turn the view toward them
+  _look.copy(cam.pivot); _look.x += cam.pushX * C.leanLook; _look.z += cam.pushZ * C.leanLook; camera.lookAt(_look);
 }

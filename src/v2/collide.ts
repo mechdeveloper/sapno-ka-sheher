@@ -3,7 +3,8 @@ import { CURB_Y } from './config';
 
 // 2D collision on the xz plane: axis-aligned boxes and circles, brute force (a few hundred shapes, checked per mover per
 // frame). World modules register their solid things while they build; movers call resolveCircle / moveInWorld.
-export interface Collider { kind: 'box' | 'circle'; x: number; z: number; hw: number; hd: number; r: number; tall: boolean; active: boolean; }
+// who: 'vehicle' boxes stop autos only (people walk through them), for example the line of shopfront openings
+export interface Collider { kind: 'box' | 'circle'; x: number; z: number; hw: number; hd: number; r: number; tall: boolean; active: boolean; who: 'all' | 'vehicle'; }
 export interface Dyn { x: number; z: number; r: number; }   // a moving obstacle (traffic circle, pedestrian)
 export interface Hit { x: number; z: number; nx: number; nz: number; depth: number; hit: boolean; }
 export const newHit = (): Hit => ({ x: 0, z: 0, nx: 0, nz: 0, depth: 0, hit: false });
@@ -13,19 +14,20 @@ export const colliderCount = () => shapes.length;
 export const allColliders = () => shapes;
 
 // tall = taller than a camera, so the follow camera is pulled in by it (buildings, bungalows)
-export function addBox(cx: number, cz: number, w: number, d: number, tall = false): Collider {
-  const c: Collider = { kind: 'box', x: cx, z: cz, hw: w / 2, hd: d / 2, r: 0, tall, active: true }; shapes.push(c); return c;
+export function addBox(cx: number, cz: number, w: number, d: number, tall = false, who: 'all' | 'vehicle' = 'all'): Collider {
+  const c: Collider = { kind: 'box', x: cx, z: cz, hw: w / 2, hd: d / 2, r: 0, tall, active: true, who }; shapes.push(c); return c;
 }
 export function addCircle(x: number, z: number, r: number): Collider {
-  const c: Collider = { kind: 'circle', x, z, hw: 0, hd: 0, r, tall: false, active: true }; shapes.push(c); return c;
+  const c: Collider = { kind: 'circle', x, z, hw: 0, hd: 0, r, tall: false, active: true, who: 'all' }; shapes.push(c); return c;
 }
 
 // Pushes the circle at (h.x, h.z) out of every solid. h.hit / h.nx,h.nz / h.depth describe the deepest contact.
-export function resolveCircle(h: Hit, r: number, dyn?: Dyn[]) {
+// vehicle = true for an auto: it also hits the vehicle-only boxes, which people ignore.
+export function resolveCircle(h: Hit, r: number, dyn?: Dyn[], vehicle = false) {
   h.hit = false; h.nx = 0; h.nz = 0; h.depth = 0;
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < shapes.length; i++) {
-      const c = shapes[i]; if (!c.active) continue;
+      const c = shapes[i]; if (!c.active || (c.who === 'vehicle' && !vehicle)) continue;
       let nx = 0, nz = 0, pen = 0;
       const dx = h.x - c.x, dz = h.z - c.z;
       if (c.kind === 'box') {
@@ -57,21 +59,57 @@ export function resolveCircle(h: Hit, r: number, dyn?: Dyn[]) {
   }
 }
 
-// First fraction (0..1) along the segment where it enters a tall box grown by `grow`; 1 if it is clear.
-export function segmentTall(ax: number, az: number, bx: number, bz: number, grow = 0.3) {
-  let tMin = 1; const dx = bx - ax, dz = bz - az;
-  for (let i = 0; i < shapes.length; i++) {
-    const c = shapes[i]; if (!c.active || !c.tall) continue;
-    const hw = c.hw + grow, hd = c.hd + grow;
-    let t0 = 0, t1 = 1;
-    for (const [o, d, lo, hi] of [[ax - c.x, dx, -hw, hw], [az - c.z, dz, -hd, hd]] as const) {
-      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { t1 = -1; break; } continue; }
-      let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const s = a; a = b; b = s; }
-      t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) break;
-    }
-    if (t0 <= t1 && t1 >= 0 && t0 < tMin) tMin = t0;
+// Is the point inside any active solid box? (for tests; `vehicle` also counts the vehicle-only boxes)
+export function pointSolid(x: number, z: number, vehicle = false) {
+  for (const c of shapes) {
+    if (!c.active || c.kind !== 'box' || (c.who === 'vehicle' && !vehicle)) continue;
+    if (Math.abs(x - c.x) < c.hw && Math.abs(z - c.z) < c.hd) return true;
   }
+  return false;
+}
+
+// ---- camera-only blockers: things the follow camera must not sit in or look through, but that nobody collides with ----
+// Shop awnings, signs and room ceilings. Boxes with a height range (y0..y1); the tall solids above count as boxes of any height.
+export interface CamBox { x: number; z: number; hw: number; hd: number; y0: number; y1: number; }
+const camShapes: CamBox[] = [];
+export const camBoxes = () => camShapes;
+export function addCamBox(cx: number, cz: number, w: number, d: number, y0: number, y1: number) {
+  camShapes.push({ x: cx, z: cz, hw: w / 2, hd: d / 2, y0, y1 });
+}
+
+// First fraction (0..1) along the segment a to b where it enters a tall building box grown by `grow`, or a camera blocker
+// grown by `grow` sideways and `growY` vertically; 1 if it is clear. A camera blocker that already contains the start is ignored
+// (the player is standing under it: the camera then only has to stay clear of the things in between).
+export function segmentCam(ax: number, ay: number, az: number, bx: number, by: number, bz: number, grow = 0.3, growY = 0.1) {
+  let tMin = 1; const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const test = (cx: number, cz: number, hw: number, hd: number, y0: number, y1: number, skipInside: boolean) => {
+    let t0 = 0, t1 = 1;
+    for (const [o, d, lo, hi] of [[ax - cx, dx, -hw, hw], [az - cz, dz, -hd, hd], [ay, dy, y0, y1]] as const) {
+      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) return; continue; }
+      let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const s = a; a = b; b = s; }
+      t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return;
+    }
+    if (skipInside && t0 <= 0) return;
+    if (t1 >= 0 && t0 < tMin) tMin = t0;
+  };
+  for (let i = 0; i < shapes.length; i++) { const c = shapes[i]; if (c.active && c.tall) test(c.x, c.z, c.hw + grow, c.hd + grow, -1e6, 1e6, false); }
+  for (let i = 0; i < camShapes.length; i++) { const c = camShapes[i]; test(c.x, c.z, c.hw + grow, c.hd + grow, c.y0 - growY, c.y1 + growY, true); }
   return tMin;
+}
+
+// Sideways push (out.x, out.z) that takes a camera at (x, y, z) at least `gxz` metres out of every camera blocker whose height
+// band (grown by `gy`) it is in. Skipped for a blocker the pivot is under: then the ray test above pulls the camera in instead.
+export function clearCam(x: number, y: number, z: number, px: number, py: number, pz: number, gxz: number, gy: number, out: { x: number; z: number }) {
+  out.x = 0; out.z = 0;
+  for (let i = 0; i < camShapes.length; i++) {
+    const c = camShapes[i];
+    if (y < c.y0 - gy || y > c.y1 + gy) continue;
+    if (Math.abs(px - c.x) < c.hw && Math.abs(pz - c.z) < c.hd && py > c.y0 - 0.8 && py < c.y1 + 0.3) continue;
+    const dx = x - c.x, dz = z - c.z, hw = c.hw + gxz, hd = c.hd + gxz, ox = hw - Math.abs(dx), oz = hd - Math.abs(dz);
+    if (ox <= 0 || oz <= 0) continue;
+    if (ox < oz) { const p = (dx || px - x || 1) > 0 ? ox : -ox; if (Math.abs(p) > Math.abs(out.x)) out.x = p; }
+    else { const p = (dz || pz - z || 1) > 0 ? oz : -oz; if (Math.abs(p) > Math.abs(out.z)) out.z = p; }
+  }
 }
 
 // ---- walkable ground: a union of rectangles [x0, x1, z0, z1] ----
@@ -111,6 +149,12 @@ export function buildColliderDebug(parent: THREE.Object3D) {
       c.set(0xffe030);
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = (i + 1) / 12 * Math.PI * 2; seg([s.x + Math.cos(a) * s.r, CURB_Y + 0.5, s.z + Math.sin(a) * s.r], [s.x + Math.cos(b) * s.r, CURB_Y + 0.5, s.z + Math.sin(b) * s.r]); }
     }
+  }
+  c.set(0xff8a20);   // camera blockers: orange, at their real heights
+  for (const s of camShapes) {
+    const x0 = s.x - s.hw, x1 = s.x + s.hw, z0 = s.z - s.hd, z1 = s.z + s.hd;
+    for (const y of [s.y0, s.y1]) { seg([x0, y, z0], [x1, y, z0]); seg([x1, y, z0], [x1, y, z1]); seg([x1, y, z1], [x0, y, z1]); seg([x0, y, z1], [x0, y, z0]); }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) seg([x, s.y0, z], [x, s.y1, z]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, fog: false }));

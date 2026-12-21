@@ -133,6 +133,7 @@ export const PLAY = {
     mouseSens: 0.005, touchSens: 0.006,           // rad per pixel
     follow: 12,                                   // 1/s, how fast the pivot follows the target
     wallPad: 0.3, minDist: 1.2, easeOut: 4,       // m: stay this far from walls, never closer than minDist, ease back out at 4 m/s
+    clear: 2.2, clearY: 1.2, leanIn: 5, leanOut: 2.5, leanLook: 0.6,   // m sideways and m in height the camera keeps from awnings, signs and ceilings (it leans away, 1/s in and out)
   },
   // The auto (Step 6). Kinematic bicycle model on flat ground; arcade numbers.
   drive: {

@@ -11,7 +11,7 @@ import { loadRickshaw } from './rickshaw';
 import { buildJuhu, updateJuhu } from './juhu';
 import { buildBackdrop } from './backdrop';
 import { buildGlow } from './glow';
-import { buildColliderDebug, colliderCount, groundY } from './collide';
+import { buildColliderDebug, colliderCount, groundY, camBoxes, pointSolid } from './collide';
 import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { input, updateInput, takeEdge, pushEdge, holdKeys, takeLook } from './input';
@@ -146,6 +146,23 @@ if (TEST) {
     state: () => ({ mode, onFoot: player.onFoot, pos: { x: +player.x.toFixed(2), z: +player.z.toFixed(2) }, yaw: +player.yaw.toFixed(2), speed: +player.speed.toFixed(2),
       place: placeAt(player.x).en, camYaw: +cam.yaw.toFixed(2), camDist: +cam.curDist.toFixed(2), camPos: camera.position.toArray().map(v => +v.toFixed(2)), peds: 0, traffic: 0,
       driving: drive.active, near: !!drive.near, car: { x: +drive.x.toFixed(2), z: +drive.z.toFixed(2), yaw: +drive.yaw.toFixed(2), v: +drive.v.toFixed(2), steer: +drive.steer.toFixed(2), delta: +drive.delta.toFixed(3), roll: +drive.roll.toFixed(3), pitch: +drive.pitch.toFixed(3), sand: drive.sand, impact: +drive.impact.toFixed(2) }, audio: audioState() }),
+    // read-only: is the camera inside a camera blocker (awning, sign, ceiling), and the smallest sideways gap to one at its height
+    camInfo: () => {
+      const p = camera.position; let inside = 0, gap = 1e9;
+      for (const c of camBoxes()) {
+        if (p.y < c.y0 || p.y > c.y1) continue;
+        const g = Math.max(Math.abs(p.x - c.x) - c.hw, Math.abs(p.z - c.z) - c.hd); gap = Math.min(gap, g); if (g < 0) inside++;
+      }
+      return { inside, gap: gap > 1e8 ? null : +gap.toFixed(2), pos: camera.position.toArray().map(v => +v.toFixed(2)), dist: +cam.curDist.toFixed(2) };
+    },
+    // read-only: the four body corners and the nose tip of the driven auto (2.7 x 1.3 m), and whether each is inside a solid box a vehicle must not enter
+    autoCorners: () => {
+      const s = Math.sin(drive.yaw), c = Math.cos(drive.yaw);
+      return ([[0.65, 1.35], [-0.65, 1.35], [0.65, -1.35], [-0.65, -1.35], [0, 1.35]] as [number, number][]).map(([lx, lz]) => {
+        const x = drive.x + lx * c + lz * s, z = drive.z - lx * s + lz * c;
+        return { x: +x.toFixed(2), z: +z.toFixed(2), solid: pointSolid(x, z, true) };
+      });
+    },
     autos: () => parkedAutos.map((a) => ({ x: +a.x.toFixed(2), z: +a.z.toFixed(2), yaw: +a.yaw.toFixed(2), parked: a.handle.active })),
     // draw calls and triangles of ONE scene render (the composer's post passes would hide them); shadow map not redrawn
     info: () => {
