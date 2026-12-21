@@ -26,12 +26,13 @@ export async function buildBlocks(parent: THREE.Object3D) {
   };
   // shop: the sign sits on the measured wall plane of the sign band, the interior on the ground-floor wall
   const shop = (key: string, lx: number, lz: number, dx: number, dz: number, shopIdx?: number) => {
-    const f = building(key, lx, lz, dx, dz, pickWall());
+    const tint = pickWall(), f = building(key, lx, lz, dx, dz, tint);
     const sg = frontPlane(key, f.k, 3.0, 5.0), gr = frontPlane(key, f.k, 0.3, 2.8);
     fronts.add({
       shop: shopIdx ?? otherShops[shopCount++ % otherShops.length],
       x: f.cx + dx * sg.wall, z: f.cz + dz * sg.wall, dx, dz,
-      w: Math.min(8, f.width - 0.4), plate: Math.min(0.5, Math.max(0, sg.max - sg.wall)), gDist: gr.wall - sg.wall,
+      w: Math.min(8, f.width - 0.4), plate: Math.min(0.5, Math.max(0, sg.max - sg.wall)), gDist: gr.wall - sg.wall, wallTint: tint,
+      ledge: Math.min(1.2, Math.max(0, frontPlane(key, f.k, 2.5, 3.5).max - sg.wall)),
     });
   };
 

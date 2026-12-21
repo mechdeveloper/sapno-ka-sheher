@@ -5,6 +5,8 @@ import { TIME_KEYS, TIME_LABEL, TimeKey, VIEWS, ViewKey } from './config';
 import { loadAll, MANIFEST, sizeTable } from './assets';
 import { buildRoads, buildGround } from './roads';
 import { buildBlocks } from './blocks';
+import { buildProps } from './props';
+import { buildGlow } from './glow';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
 const q = new URLSearchParams(location.search);
@@ -25,6 +27,8 @@ const ready = (async () => {
   if (TEST) console.log('MODEL SIZES ' + JSON.stringify(sizeTable()));
   buildGround(world); buildRoads(world);
   await buildBlocks(world);
+  buildProps(world);
+  buildGlow(world);   // last: every module has registered its pools and bulbs by now
   refreshShadows();
 })();
 const ui = mountUI({ onTime: cycleTime, onView: () => setView(view === 'street' ? 'beach' : 'street') }, TIME_LABEL[startTime], VIEWS[view].label);
@@ -40,6 +44,12 @@ if (TEST) {
   (window as any).v2 = {
     ready,
     setTime: (k: TimeKey) => { setTime(k); ui.setTimeLabel(TIME_LABEL[k]); }, getTime, setView: (k: ViewKey) => ui.setViewLabel(setView(k)),
-    info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, avgFrameMs: frames.reduce((a, b) => a + b, 0) / Math.max(1, frames.length), perfMode }),
+    // draw calls and triangles of ONE scene render (the composer's post passes would hide them); shadow map not redrawn
+    info: () => {
+      renderer.info.reset(); renderer.render(scene, camera);
+      const calls = renderer.info.render.calls, triangles = renderer.info.render.triangles;
+      const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return { calls, triangles, avgFrameMs: frames.reduce((a, b) => a + b, 0) / Math.max(1, frames.length), perfMode, gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown' };
+    },
   };
 }
