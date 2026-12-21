@@ -91,3 +91,25 @@ export const MANIFEST: string[] = [
   'city-suburban/tree-large', 'city-suburban/tree-small', 'city-suburban/fence-low', 'city-suburban/planter',
   ...['sedan', 'hatchback-sports', 'suv', 'taxi', 'van', 'delivery', 'truck'].map(n => 'car-kit/' + n),
 ];
+
+// Facade measurement for a model scaled by k: the dominant +z-facing wall plane (by area) and the furthest
+// point reached by anything, using triangles whose centre lies between heights y0 and y1 (world units after
+// scaling). z is relative to the model centre, so the bounding-box front is size.z * k / 2.
+export function frontPlane(key: string, k: number, y0: number, y1: number) {
+  const m = models[key], p = m.geometry.attributes.position.array as Float32Array;
+  const bins = new Map<number, number>(); let maxZ = -Infinity;
+  for (let i = 0; i + 8 < p.length; i += 9) {
+    const ay = p[i + 1], by = p[i + 4], cy = p[i + 7], yc = (ay + by + cy) / 3 * k;
+    if (yc < y0 || yc > y1) continue;
+    maxZ = Math.max(maxZ, p[i + 2], p[i + 5], p[i + 8]);
+    const ux = p[i + 3] - p[i], uy = by - ay, uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = cy - ay, vz = p[i + 8] - p[i + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, len = Math.hypot(nx, ny, nz);
+    if (len < 1e-12 || nz / len < 0.95) continue;
+    const bin = Math.round((p[i + 2] + p[i + 5] + p[i + 8]) / 3 * k / 0.05);
+    bins.set(bin, (bins.get(bin) || 0) + len / 2);
+  }
+  let best = Math.round(m.size.z * k / 2 / 0.05), w = 0;
+  bins.forEach((v, b) => { if (v > w) { w = v; best = b; } });
+  const wall = best * 0.05;
+  return { wall, max: maxZ === -Infinity ? wall : Math.max(wall, maxZ * k) };
+}

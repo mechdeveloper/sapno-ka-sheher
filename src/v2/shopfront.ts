@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sign } from '../world/signs';   // the only v1 import allowed
-import { PAL, SHOPS, Shop, Preset } from './config';
+import { PAL, SHOPS, Shop, Preset, rng, SEED } from './config';
+import { vbox } from './geo';
 import { onTimeChange } from './timeOfDay';
 
 export async function ensureFonts() {
@@ -18,33 +20,74 @@ function stripeTexture() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 8;
   const g = c.getContext('2d')!; g.clearRect(0, 0, 64, 8); g.fillStyle = '#ffffff';
   for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 8, 0, 8, 8);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(1, 1); return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
 }
 
-interface Item { shop: number; x: number; z: number; dx: number; dz: number; }
-const AW = 9, AD = 2.4, TILT = 18 * Math.PI / 180;
+export interface ShopItem {
+  shop: number;
+  x: number; z: number;        // point on the facade wall at sign height (wall plane, centre of the shop)
+  dx: number; dz: number;      // unit vector the front faces
+  w: number;                   // usable width
+  plate: number;               // how far frames and sills stick out of the wall in the sign band
+  gDist: number;               // ground-floor wall minus sign-band wall along dir (negative = ground floor recessed)
+}
+const AW = 9, AD = 2.4, TILT = 18 * Math.PI / 180, SIGN_W = 8, SIGN_H = 2;
+const GOODS = [...PAL.awnings, ...PAL.walls.slice(0, 4), 0xf4f1ea];
 
-// front = facade centre point on the ground, (dx,dz) = unit vector the front faces.
+// Open shopfront: a shallow room under the awning. Back wall, floor, ceiling and side walls, a shelf with goods,
+// a counter with items and a stack of crates. All pieces share one vertex-coloured mesh.
+function interior(it: ShopItem, rand: () => number, baseY: number) {
+  const w = it.w, D = THREE.MathUtils.clamp(1.2 - it.gDist, 0.9, 2.6), H = 2.5, parts: THREE.BufferGeometry[] = [];
+  const pick = () => GOODS[Math.floor(rand() * GOODS.length)];
+  parts.push(vbox(w, H, 0.06, 0, H / 2, 0.03, PAL.litWindow));                    // warm back wall
+  parts.push(vbox(w, 0.06, D, 0, 0.03, D / 2, 0x8a6a4a));                        // floor
+  parts.push(vbox(w, 0.06, D, 0, H, D / 2, 0x7a5a3a));                           // ceiling
+  for (const sx of [-1, 1]) parts.push(vbox(0.08, H, D, sx * w / 2, H / 2, D / 2, 0xc89a6a));
+  // 1. shelves along the back wall with goods
+  for (const y of [1.0, 1.75]) {
+    parts.push(vbox(w - 0.8, 0.07, 0.4, 0, y, 0.26, PAL.railing));
+    let x = -w / 2 + 0.7;
+    while (x < w / 2 - 0.9) { const bw = 0.3 + rand() * 0.3, bh = 0.25 + rand() * 0.25; parts.push(vbox(bw, bh, 0.28, x + bw / 2, y + 0.035 + bh / 2, 0.26, pick())); x += bw + 0.1; }
+  }
+  // 2. counter near the front with a few items
+  const cx = (rand() - 0.5) * (w * 0.4), cw = Math.min(3.6, w * 0.5);
+  parts.push(vbox(cw, 0.9, 0.55, cx, 0.45, D - 0.45, PAL.railing));
+  for (let i = 0; i < 3; i++) parts.push(vbox(0.4, 0.25 + rand() * 0.2, 0.3, cx - cw / 2 + 0.5 + i * (cw - 1) / 2, 0.9 + 0.15, D - 0.45, pick()));
+  // 3. stacked crates at one side
+  const sx = (rand() < 0.5 ? -1 : 1) * (w / 2 - 0.55);
+  parts.push(vbox(0.7, 0.5, 0.6, sx, 0.31, 0.5, 0xa8783e), vbox(0.7, 0.5, 0.6, sx, 0.81, 0.5, 0xb88a4e), vbox(0.5, 0.4, 0.5, sx, 1.26, 0.5, pick()));
+  const g = mergeGeometries(parts, false)!;
+  // local frame: +z = facing direction, origin on the ground wall; place it on the facade
+  const gx = it.x - it.dx * (it.gDist), gz = it.z - it.dz * (it.gDist);
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(gx, baseY, gz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(it.dx, it.dz)), new THREE.Vector3(1, 1, 1)));
+  return g;
+}
+
 export class Shopfronts {
-  items: Item[] = [];
-  add(shop: number, fx: number, fz: number, dx: number, dz: number) { this.items.push({ shop, x: fx, z: fz, dx, dz }); }
+  items: ShopItem[] = [];
+  add(it: ShopItem) { this.items.push(it); }
   build(parent: THREE.Object3D, baseY: number) {
-    const n = this.items.length, up = new THREE.Vector3(0, 1, 0);
-    // signs: one plane each, own material per shop design
-    const signGeo = new THREE.PlaneGeometry(8, 2);
-    this.items.forEach(it => {
+    const n = this.items.length, up = new THREE.Vector3(0, 1, 0), rand = rng(SEED + 5);
+    const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+    // sign boards sit on a dark back plate that reaches out to whatever frames stick out of the wall
+    const signGeo = new THREE.PlaneGeometry(SIGN_W, SIGN_H);
+    const plates = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d1a18, roughness: 0.9 }), n);
+    this.items.forEach((it, i) => {
+      const s = Math.min(1, it.w / SIGN_W), depth = Math.max(0.08, it.plate) + 0.04, th = Math.atan2(it.dx, it.dz);
       const m = new THREE.Mesh(signGeo, signMat(it.shop));
-      m.position.set(it.x + it.dx * 0.15, baseY + 4.0, it.z + it.dz * 0.15); m.rotation.y = Math.atan2(it.dx, it.dz);
-      m.name = 'sign:' + SHOPS[it.shop].en; parent.add(m);
+      m.scale.set(s, s, 1); m.rotation.y = th; m.name = 'sign:' + SHOPS[it.shop].en;
+      m.position.set(it.x + it.dx * (depth + 0.01), baseY + 4.0, it.z + it.dz * (depth + 0.01)); parent.add(m);
+      q.setFromAxisAngle(up, th);
+      plates.setMatrixAt(i, mat.compose(new THREE.Vector3(it.x + it.dx * depth / 2, baseY + 4.0, it.z + it.dz * depth / 2), q, new THREE.Vector3(SIGN_W * s + 0.24, SIGN_H * s + 0.24, depth)));
     });
-    // awnings (instanced, tinted) + white stripe overlay on every third
+    plates.name = 'sign-plates'; plates.castShadow = true; plates.frustumCulled = false; parent.add(plates);
+    // awnings (instanced, tinted) + white stripes on every third
     const awGeo = new THREE.BoxGeometry(AW, 0.12, AD).translate(0, -0.06, AD / 2).rotateX(TILT);
     const aw = new THREE.InstancedMesh(awGeo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), n);
     const stripeItems: THREE.Matrix4[] = [];
-    const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
     this.items.forEach((it, i) => {
       q.setFromAxisAngle(up, Math.atan2(it.dx, it.dz));
-      mat.compose(new THREE.Vector3(it.x + it.dx * 0.05, baseY + 3.0, it.z + it.dz * 0.05), q, new THREE.Vector3(1, 1, 1));
+      mat.compose(new THREE.Vector3(it.x + it.dx * 0.05, baseY + 3.0, it.z + it.dz * 0.05), q, new THREE.Vector3(Math.min(AW, it.w + 1) / AW, 1, 1));
       aw.setMatrixAt(i, mat); aw.setColorAt(i, col.set(PAL.awnings[(i * 5 + 1) % PAL.awnings.length]));
       if (i % 3 === 0) stripeItems.push(mat.clone());
     });
@@ -53,16 +96,12 @@ export class Shopfronts {
     const tex = stripeTexture(); tex.repeat.set(AW / 2, 1);
     const st = new THREE.InstancedMesh(stGeo, new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.9 }), stripeItems.length);
     stripeItems.forEach((m, i) => st.setMatrixAt(i, m)); st.name = 'awning-stripes'; st.frustumCulled = false; parent.add(st);
-    // shop glow (night)
-    const glowMat = new THREE.MeshBasicMaterial({ color: PAL.shopGlow, transparent: true, opacity: 0.75, depthWrite: false });
-    const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(8.5, 2.6), glowMat, n);
-    this.items.forEach((it, i) => {
-      q.setFromAxisAngle(up, Math.atan2(it.dx, it.dz));
-      glow.setMatrixAt(i, mat.compose(new THREE.Vector3(it.x + it.dx * 0.1, baseY + 1.4, it.z + it.dz * 0.1), q, new THREE.Vector3(1, 1, 1)));
-    });
-    glow.name = 'shop-glow'; glow.frustumCulled = false; parent.add(glow);
+    // open shopfront interiors; unlit so they read as warm rooms, brightened by the preset (glow at night)
+    const intMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const rooms = new THREE.Mesh(mergeGeometries(this.items.map(it => interior(it, rand, baseY)), false)!, intMat);
+    rooms.name = 'shop-interiors'; parent.add(rooms);
     onTimeChange((p: Preset) => {
-      glow.visible = p.shopGlow > 0; glowMat.color.set(PAL.shopGlow).multiplyScalar(p.shopGlow);
+      intMat.color.setScalar(0.62 + p.shopGlow * 0.4);
       signMats.forEach(m => m.color.setScalar(0.8 * p.signs));
     });
   }

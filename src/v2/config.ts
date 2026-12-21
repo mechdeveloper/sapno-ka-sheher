@@ -1,5 +1,5 @@
 // v2 shared config: palette, time presets, layout numbers. Colours are hex numbers.
-export const TILE = 12;          // world units per road tile (about 12 m)
+export const TILE = 10;          // world units per road tile (about 10 m); all layout derives from this
 export const SEED = 20261221;
 
 export const PAL = {
@@ -33,19 +33,19 @@ export const PRESETS: Record<TimeKey, Preset> = {
     hemiSky: 0xffc9a0, hemiGround: 0x4a3040, hemiI: 0.75, sun: 0xff8a4a, sunI: 2.0, sunDir: [-100, 16, -45],
     exposure: 1.05, bloom: 0.45, windows: 0.8, lamps: 1.0, shopGlow: 0.7, signs: 1.0, sea: 0x8a5f6a, sunDisc: true, stars: false },
   night: { skyTop: 0x0b1030, skyHorizon: 0x2f2f5a, fog: 0x1a1f40, fogDensity: 0.006,
-    hemiSky: 0x6f80d0, hemiGround: 0x241a20, hemiI: 0.55, sun: 0x9fb2ff, sunI: 0.5, sunDir: [-40, 80, -30],
+    hemiSky: 0x6f80d0, hemiGround: 0x241a20, hemiI: 0.75, sun: 0x9fb2ff, sunI: 0.8, sunDir: [-40, 80, -30],
     exposure: 1.15, bloom: 0.7, windows: 1.4, lamps: 1.6, shopGlow: 1.2, signs: 1.25, sea: 0x0f1c3a, sunDisc: false, stars: true },
 };
 
 // ---- layout (Step 6). World x = (i-4)*TILE, z = (j-4)*TILE; N = -z, E = +x. ----
 export const cellX = (i: number) => (i - 4) * TILE;
 export const cellZ = (j: number) => (j - 4) * TILE;
-// Measured: the Kenney road kit is flat (tiles 0.02 high, x12 = 0.24). Asphalt runs to about 0.4 of the tile
-// (4.8 m from the centre line); the outer ~1.2 m of each tile is a painted footpath strip at the same height.
+// Measured: the Kenney road kit is flat (tiles 0.02 high, scaled by TILE). Asphalt runs to about 0.4 of the tile
+// from the centre line; the outer ~10% of each tile is a painted footpath strip at the same height.
 export const ROAD_HALF = TILE / 2;
-export const KERB = 4.8;
-export const ROAD_TOP = 0.24;
-export const CURB_Y = 0.24;   // top of block slabs (flush with the road tiles)
+export const KERB = 0.4 * TILE;
+export const ROAD_TOP = 0.02 * TILE;
+export const CURB_Y = ROAD_TOP;   // top of block slabs (flush with the road tiles)
 
 // Base rotation (radians about Y) per tile shape. Unrotated tiles: straight and crossing run E-W;
 // T-junction is closed on N; bend joins W and S; end is open to E. +90 degrees turns E->N->W->S.
@@ -58,10 +58,10 @@ export const ROT = {
   endOpen: { E: 0, N: Math.PI / 2, W: Math.PI, S: Math.PI * 1.5 },
 };
 export const BLOCKS = [
-  { id: 'A', cx: -24, cz: -24 }, { id: 'B', cx: 24, cz: -24 },
-  { id: 'C', cx: -24, cz: 24 }, { id: 'D', cx: 24, cz: 24 },
+  { id: 'A', cx: -2 * TILE, cz: -2 * TILE }, { id: 'B', cx: 2 * TILE, cz: -2 * TILE },
+  { id: 'C', cx: -2 * TILE, cz: 2 * TILE }, { id: 'D', cx: 2 * TILE, cz: 2 * TILE },
 ];
-export const BLOCK_SIZE = 36;
+export const BLOCK_SIZE = 3 * TILE;
 
 // ---- shops (Step 7). hi = Devanagari (drawn large on top), en = English (below) ----
 export interface Shop { en: string; hi: string; bg: string; fg: string; }
@@ -93,6 +93,6 @@ export function rng(seed: number) { // mulberry32, fixed seed so the city is ide
 // ---- camera views (tuned by eye; Step 10 re-tunes) ----
 export type ViewKey = 'street' | 'beach';
 export const VIEWS: Record<ViewKey, { pos: [number, number, number]; target: [number, number, number]; label: string }> = {
-  street: { pos: [-30, 7, 2.5], target: [10, 3, 0], label: 'Street' },
-  beach: { pos: [-170, 6, 40], target: [-225, 3, 15], label: 'Beach' },
+  street: { pos: [-50, 10.5, 1.5], target: [-8, 3, 0], label: 'Street' },
+  beach: { pos: [-142, 5, 33], target: [-188, 3, 12], label: 'Beach' },
 };

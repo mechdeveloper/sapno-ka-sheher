@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Batch, models, fit } from './assets';
-import { BLOCKS, CURB_Y, PAL, SHOPS, FILM_STUDIO, rng, SEED } from './config';
+import { Batch, models, fit, frontPlane } from './assets';
+import { BLOCKS, CURB_Y, PAL, SHOPS, FILM_STUDIO, rng, SEED, TILE } from './config';
 import { Shopfronts, ensureFonts } from './shopfront';
-import { buildChawls, ChawlSpec } from './chawl';
+import { buildChawls, ChawlSpec, CHAWL_D, CHAWL_FRONT_INSET } from './chawl';
 
 const C = 'city-commercial/';
 const SHOP_BUILDINGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(n => C + 'building-' + n);
-const LOT = 12, SETBACK = 0.3;
+const LOT = TILE, SETBACK = 0.3;
 
 export async function buildBlocks(parent: THREE.Object3D) {
   await ensureFonts();
@@ -17,16 +17,22 @@ export async function buildBlocks(parent: THREE.Object3D) {
   const otherShops = SHOPS.map((_, i) => i).filter(i => i !== FILM_STUDIO);
   let shopCount = 0, bi = 0;
 
-  // place a Kenney building in a lot: lot centre (lx,lz), front faces (dx,dz)
+  // place a Kenney building in a lot: lot centre (lx,lz), front faces (dx,dz). Returns centre, scale and width.
   const building = (key: string, lx: number, lz: number, dx: number, dz: number, tint: number, maxH = 34) => {
-    const s = models[key].size; const k = Math.min(11.4 / s.x, 11 / s.z, maxH / s.y);
-    const depth = s.z * k, off = LOT / 2 - SETBACK - depth / 2;
-    b.place(key, lx + dx * off, CURB_Y, lz + dz * off, Math.atan2(dx, dz), k, tint);
-    return { fx: lx + dx * (LOT / 2 - SETBACK), fz: lz + dz * (LOT / 2 - SETBACK) };
+    const s = models[key].size; const k = Math.min((LOT - 0.6) / s.x, (LOT - 1) / s.z, maxH / s.y);
+    const depth = s.z * k, off = LOT / 2 - SETBACK - depth / 2, cx = lx + dx * off, cz = lz + dz * off;
+    b.place(key, cx, CURB_Y, cz, Math.atan2(dx, dz), k, tint);
+    return { cx, cz, k, width: s.x * k };
   };
+  // shop: the sign sits on the measured wall plane of the sign band, the interior on the ground-floor wall
   const shop = (key: string, lx: number, lz: number, dx: number, dz: number, shopIdx?: number) => {
     const f = building(key, lx, lz, dx, dz, pickWall());
-    fronts.add(shopIdx ?? otherShops[shopCount++ % otherShops.length], f.fx, f.fz, dx, dz);
+    const sg = frontPlane(key, f.k, 3.0, 5.0), gr = frontPlane(key, f.k, 0.3, 2.8);
+    fronts.add({
+      shop: shopIdx ?? otherShops[shopCount++ % otherShops.length],
+      x: f.cx + dx * sg.wall, z: f.cz + dz * sg.wall, dx, dz,
+      w: Math.min(8, f.width - 0.4), plate: Math.min(0.5, Math.max(0, sg.max - sg.wall)), gDist: gr.wall - sg.wall,
+    });
   };
 
   for (const bl of BLOCKS) {
@@ -43,14 +49,14 @@ export async function buildBlocks(parent: THREE.Object3D) {
     for (const q of [0, -1]) { const [lx, lz] = lot(1, q); shop(SHOP_BUILDINGS[bi++ % 8], lx, lz, sx, 0); }
     // chawl on the outer z edge (q=-1, p=-1 and 0), front faces outwards
     { const [lx, lz] = lot(-0.5, -1), floors = { A: 4, B: 3, C: 3, D: 4 }[bl.id];
-      const dz = -sz, edge = lz + dz * LOT / 2, bodyZ = edge - dz * (1.7 + 4.5);
-      chawls.push({ x: lx, y: CURB_Y, z: bodyZ, rotY: Math.atan2(0, dz), floors, wall: PAL.chawlWalls['ABCD'.indexOf(bl.id)] }); }
+      const dz = -sz, edge = lz + dz * LOT / 2, bodyZ = edge - dz * (CHAWL_FRONT_INSET + CHAWL_D / 2);
+      chawls.push({ x: lx, y: CURB_Y, z: bodyZ, rotY: Math.atan2(0, dz), floors, wall: PAL.chawlWalls['ABCD'.indexOf(bl.id)], stairSign: sx * (dz > 0 ? 1 : -1) }); }
     // filler on the outer x edge (p=-1, q=0), faces outwards
     { const [lx, lz] = lot(-1, 0); building(SHOP_BUILDINGS[bi++ % 8], lx, lz, -sx, 0, pickWall()); }
     // courtyard (p=0, q=0): tree and a water tank
     { const [lx, lz] = lot(0, 0);
-      b.place('city-suburban/tree-large', lx - 2, CURB_Y, lz - 2, 0, fit('city-suburban/tree-large', 8, 'y'));
-      tanks.push(new THREE.CylinderGeometry(1.2, 1.2, 2, 12).translate(lx + 3, CURB_Y + 1, lz + 3)); }
+      b.place('city-suburban/tree-large', lx - 1.5, CURB_Y, lz - 1.5, 0, fit('city-suburban/tree-large', 8, 'y'));
+      tanks.push(new THREE.CylinderGeometry(1.2, 1.2, 2, 12).translate(lx + 2.5, CURB_Y + 1, lz + 2.5)); }
   }
   b.build(parent);
   fronts.build(parent, CURB_Y);

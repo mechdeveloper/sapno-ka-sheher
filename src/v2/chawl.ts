@@ -1,24 +1,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL, rng, Preset } from './config';
+import { PAL, rng, Preset, TILE } from './config';
+import { colored, vbox } from './geo';
 import { onTimeChange } from './timeOfDay';
 
-export interface ChawlSpec { x: number; y: number; z: number; rotY: number; floors: number; wall: number; }
-const L = 24, D = 9, FH = 3.2;
+export interface ChawlSpec { x: number; y: number; z: number; rotY: number; floors: number; wall: number; stairSign: number; }
+// two lots long; body depth leaves room for the 1.4 m corridor plus the 0.3 m setback inside one lot
+export const CHAWL_L = 2 * TILE, CHAWL_D = TILE - 2.5, CHAWL_FRONT_INSET = 1.7;
+const L = CHAWL_L, D = CHAWL_D, FH = 3.2, BAY = L / 8;
 
 const _c = new THREE.Color();
-function colored(g: THREE.BufferGeometry, hex: number, k = 1) {
-  g = g.index ? g.toNonIndexed() : g; _c.set(hex).multiplyScalar(k);
-  const n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([_c.r, _c.g, _c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  for (const k2 of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k2)) g.deleteAttribute(k2);
-  return g;
-}
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, hex: number, k = 1) =>
-  colored(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex, k);
+const box = vbox;
 
-function chawlGeometry(floors: number, wall: number) {
+function chawlGeometry(floors: number, wall: number, stairSign: number) {
   const parts: THREE.BufferGeometry[] = [], H = floors * FH;
   parts.push(box(L, H, D, 0, H / 2, 0, wall));
   parts.push(box(L + 0.2, 0.5, D + 0.2, 0, 0.25, 0, wall, 0.78));
@@ -30,8 +24,8 @@ function chawlGeometry(floors: number, wall: number) {
     parts.push(box(L, 0.06, 0.08, 0, y0 + 1.0, zf + 1.36, PAL.railing));        // top rail
     for (let k = 0; k <= 8; k++) parts.push(box(0.16, FH, 0.16, -L / 2 + 0.2 + k * (L - 0.4) / 8, y0 + FH / 2 - 0.2, zf + 1.3, PAL.railing));
     for (let k = 0; k < 8; k++) {
-      const bx = -L / 2 + 1.5 + 3 * k;
-      parts.push(box(1.0, 2.1, 0.1, bx - 0.7, y0 + 1.05, zf + 0.05, PAL.door));
+      const bx = -L / 2 + BAY / 2 + BAY * k;
+      parts.push(box(1.0, 2.1, 0.1, bx - 0.55, y0 + 1.05, zf + 0.05, PAL.door));
     }
   }
   // gable roof: front panel covers the top corridor
@@ -47,7 +41,7 @@ function chawlGeometry(floors: number, wall: number) {
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(sgn > 0 ? L / 2 : -L / 2 + 0.3, 0, 0);
     parts.push(colored(g, wall, 0.95));
   }
-  parts.push(box(3, H + 1.2, 2.5, L / 2 - 1.5, (H + 1.2) / 2, -zf - 1.25, wall, 0.85)); // stair block
+  parts.push(box(2.6, H + 1.2, 1.6, stairSign * (L / 2 - 1.4), (H + 1.2) / 2, -zf - 0.8, wall, 0.85)); // stair block, at the end next to the courtyard
   return mergeGeometries(parts, false)!;
 }
 
@@ -58,12 +52,12 @@ export function buildChawls(specs: ChawlSpec[], parent: THREE.Object3D) {
   const winM: THREE.Matrix4[] = [], winLit: boolean[] = [];
   const rand = rng(77);
   for (const sp of specs) {
-    const g = chawlGeometry(sp.floors, sp.wall);
+    const g = chawlGeometry(sp.floors, sp.wall, sp.stairSign);
     const m = new THREE.Matrix4().compose(new THREE.Vector3(sp.x, sp.y, sp.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sp.rotY), new THREE.Vector3(1, 1, 1));
     g.applyMatrix4(m); geos.push(g);
     for (let f = 0; f < sp.floors; f++) for (let k = 0; k < 8; k++) {
-      const bx = -L / 2 + 1.5 + 3 * k, y = f * FH + 1.8;
-      for (const [lx, ly, lz, back] of [[bx + 0.8, y + 0.2, D / 2 + 0.06, false], [bx, y, -D / 2 - 0.06, true]] as const) {
+      const bx = -L / 2 + BAY / 2 + BAY * k, y = f * FH + 1.8;
+      for (const [lx, ly, lz, back] of [[bx + 0.7, y + 0.2, D / 2 + 0.06, false], [bx, y, -D / 2 - 0.06, true]] as const) {
         const local = new THREE.Matrix4().makeTranslation(lx, ly, lz);
         winM.push(new THREE.Matrix4().multiplyMatrices(m, local)); winLit.push(rand() < 0.6);
         // back windows face -z: handled by a flipped geometry via a rotation in the instance matrix
