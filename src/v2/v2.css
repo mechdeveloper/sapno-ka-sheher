@@ -19,3 +19,21 @@ body.touch.mode-play #v2-stick.on { opacity: 1; }
 body.touch.mode-play #v2-act:not([hidden]) { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 5; width: 76px; height: 76px; border: 0; border-radius: 50%;
   right: max(24px, env(safe-area-inset-right)); bottom: max(150px, calc(env(safe-area-inset-bottom) + 114px)); background: rgba(255,201,60,.92); color: #1B1F3B; font: 800 17px/1.05 'Baloo 2', sans-serif; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,.45); }
 body.touch.mode-play #v2-act:active { transform: scale(.94); }
+
+/* driving: hint chip (desktop) and the six touch buttons. The joystick and the round action button are hidden while driving. */
+#v2-hint { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; padding: 8px 18px; border-radius: 12px; background: rgba(27,31,59,.82); color: #FFC93C; font: 800 18px 'Baloo 2', sans-serif; pointer-events: none; white-space: pre; }
+#v2-hint.dim { opacity: .5; }
+body.touch #v2-hint { display: none; }
+#v2-drive { display: none; }
+body.touch.mode-play.driving #v2-drive { display: block; }
+body.touch.driving #v2-stick, body.touch.driving #v2-act { display: none !important; }
+#v2-drive .dv { position: fixed; z-index: 5; margin: 0; padding: 0; border: 0; border-radius: 18px; background: rgba(27,31,59,.72); color: #FFC93C; font: 800 20px 'Baloo 2', sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(4px); }
+#v2-drive .dv.down { background: #FFC93C; color: #1B1F3B; transform: scale(.95); }
+#v2-drive .dv.dim { opacity: .4; }
+#dv-left, #dv-right { width: 76px; height: 76px; font-size: 30px; bottom: calc(36px + env(safe-area-inset-bottom)); }
+#dv-left { left: calc(16px + env(safe-area-inset-left)); }
+#dv-right { left: calc(16px + 76px + 12px + env(safe-area-inset-left)); }
+#dv-gas { width: 88px; height: 88px; border-radius: 50%; right: calc(16px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); background: rgba(80,160,90,.8); color: #fff; }
+#dv-brake { width: 72px; height: 72px; border-radius: 50%; right: calc(16px + 88px + 12px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); background: rgba(190,70,60,.8); color: #fff; font-size: 17px; }
+#dv-horn { width: 60px; height: 60px; border-radius: 50%; right: calc(16px + 14px + env(safe-area-inset-right)); bottom: calc(36px + 88px + 12px + env(safe-area-inset-bottom)); font-size: 15px; }
+#dv-out { width: 60px; height: 60px; border-radius: 50%; right: calc(16px + 88px + 12px + 6px + env(safe-area-inset-right)); bottom: calc(36px + 72px + 12px + env(safe-area-inset-bottom)); font-size: 15px; }

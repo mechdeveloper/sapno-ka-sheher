@@ -14,7 +14,10 @@ import { buildColliderDebug, colliderCount, groundY } from './collide';
 import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { input, updateInput, takeEdge, pushEdge, holdKeys, takeLook } from './input';
-import { mountHud, updateHud, setHudMode } from './hud';
+import { mountHud, updateHud, setHudMode, setDriveUI, setOutEnabled, setHint, setActionButton } from './hud';
+import { initAudio, updateAudio, audioState } from './audio';
+import { drive, initDrive, findNearAuto, getIn, getOut, canGetOut, updateDrive, applySeatPose, chaseParams } from './drive';
+import { parkedAutos } from './vehicles';
 import { diag, reportError } from './diag';
 import { mountTouchDebug } from './touchdebug';
 import { player, createPlayer, updatePlayer } from './player';
@@ -24,7 +27,7 @@ import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './t
 const q = new URLSearchParams(location.search);
 const TEST = q.get('test') === '1';
 
-mountCanvas(); onResize();
+mountCanvas(); onResize(); initAudio();
 let view: ViewKey = (q.get('view') === 'beach' ? 'beach' : 'street');
 function setView(k: ViewKey) {
   view = k; const v = VIEWS[k];
@@ -49,7 +52,7 @@ const focus = new THREE.Vector3();
 function setMode(m: Mode) {
   mode = m; setOrbitEnabled(m === 'debug'); takeLook();
   if (m === 'debug') { controls.target.set(player.x, 1, player.z); controls.update(); }
-  else resetFollowCam(player.x, player.y, player.z, PLAY.cam.foot);
+  else resetFollowCam(player.x, player.y, player.z, drive.active ? chaseParams(drive.v) : PLAY.cam.foot);
   ui.setCamLabel(CAM_LABEL[m]); ui.showViewButton(m === 'debug'); setHudMode(m === 'play');
   return CAM_LABEL[m];
 }
@@ -64,6 +67,7 @@ const ready = (async () => {
   buildJuhu(world); buildBackdrop(world);
   buildBlobs(world);
   createPlayer(world);
+  initDrive(world);
   if (TEST && q.get('chars') === '1') buildCharacterLineup(world, -30, -3.8);   // test only: 10 characters in a row
   if (TEST && q.get('debug') === 'colliders') buildColliderDebug(world);
   buildGlow(world);   // last: every module has registered its pools and bulbs by now
@@ -76,6 +80,25 @@ setOrbitEnabled(mode === 'debug'); ui.showViewButton(mode === 'debug');
 mountHud(); setHudMode(mode === 'play');
 ready.then(() => ui.hideLoading());
 
+// E / the "Get in" button: get into the nearest parked auto, or out of the one we drive (only when it is nearly stopped)
+function toggleAuto() {
+  if (mode !== 'play') return;
+  if (drive.active) { if (getOut(world)) setDriveUI(false); return; }
+  const a = findNearAuto(); if (a) { getIn(a); setDriveUI(true, () => pushEdge('interact')); }
+}
+let promptKey = '';
+function updatePrompt() {
+  let key = '';
+  if (mode !== 'play') key = 'none';
+  else if (drive.active) key = canGetOut() ? 'out' : 'out-dim';
+  else { drive.near = findNearAuto(); key = drive.near ? 'in' : 'none'; }
+  if (key === promptKey) return;
+  promptKey = key;
+  if (key === 'none') { setHint(null); setActionButton(null); }
+  else if (key === 'in') { setHint('E  Get in'); setActionButton('Get in', () => pushEdge('interact')); }
+  else { setHint('E  Get out', key === 'out-dim'); setOutEnabled(key === 'out'); }
+}
+
 let loaded = false; ready.then(() => { loaded = true; diag.loaded = true; });
 diag.mode = mode;
 if (q.get('touchdebug') === '1') mountTouchDebug();
@@ -87,10 +110,16 @@ function frame() {
   if (loaded) {
     updateInput(); updateHud();
     if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
+    if (takeEdge('interact')) toggleAuto();
     updatePlayer(dt, cam.yaw, mode === 'play'); diag.playerUpdates++;
+    updateDrive(dt, mode === 'play'); applySeatPose();
     updateCharacterTest(dt);
-    if (mode === 'play') { updateFollowCam(dt, player.x, player.y, player.z, PLAY.cam.foot); focus.set(player.x, 0, player.z); updateLighting(focus); }
-    else { updateControls(); updateLighting(); }
+    if (mode === 'play') {
+      if (drive.active) updateFollowCam(dt, drive.x, drive.y, drive.z, chaseParams(drive.v));
+      else updateFollowCam(dt, player.x, player.y, player.z, PLAY.cam.foot);
+      focus.set(player.x, 0, player.z); updateLighting(focus);
+    } else { updateControls(); updateLighting(); }
+    updatePrompt(); updateAudio();
   } else { updateControls(); updateLighting(); }
   updateJuhu(now / 1000); render();
 }
@@ -108,11 +137,14 @@ if (TEST) {
     tp: (x: number, z: number, yaw?: number) => {   // debug only: put the player somewhere for screenshots
       player.x = x; player.z = z; player.vx = player.vz = 0; player.y = groundY(x, z);
       if (yaw !== undefined) { player.yaw = yaw; cam.yaw = yaw; }
-      resetFollowCam(player.x, player.y, player.z, PLAY.cam.foot);
+      if (drive.active) { drive.x = x; drive.z = z; drive.v = 0; if (yaw !== undefined) drive.yaw = yaw; }   // driving: the auto moves, not the (seated) player
+      resetFollowCam(player.x, player.y, player.z, drive.active ? chaseParams(0) : PLAY.cam.foot);
     },
     camYaw: (y: number) => { cam.yaw = y; },
     state: () => ({ mode, onFoot: player.onFoot, pos: { x: +player.x.toFixed(2), z: +player.z.toFixed(2) }, yaw: +player.yaw.toFixed(2), speed: +player.speed.toFixed(2),
-      place: placeAt(player.x).en, camYaw: +cam.yaw.toFixed(2), camDist: +cam.curDist.toFixed(2), camPos: camera.position.toArray().map(v => +v.toFixed(2)), peds: 0, traffic: 0 }),
+      place: placeAt(player.x).en, camYaw: +cam.yaw.toFixed(2), camDist: +cam.curDist.toFixed(2), camPos: camera.position.toArray().map(v => +v.toFixed(2)), peds: 0, traffic: 0,
+      driving: drive.active, near: !!drive.near, car: { x: +drive.x.toFixed(2), z: +drive.z.toFixed(2), yaw: +drive.yaw.toFixed(2), v: +drive.v.toFixed(2), steer: +drive.steer.toFixed(2), delta: +drive.delta.toFixed(3), roll: +drive.roll.toFixed(3), pitch: +drive.pitch.toFixed(3), sand: drive.sand, impact: +drive.impact.toFixed(2) }, audio: audioState() }),
+    autos: () => parkedAutos.map((a) => ({ x: +a.x.toFixed(2), z: +a.z.toFixed(2), yaw: +a.yaw.toFixed(2), parked: a.handle.active })),
     // draw calls and triangles of ONE scene render (the composer's post passes would hide them); shadow map not redrawn
     info: () => {
       renderer.info.reset(); renderer.render(scene, camera);

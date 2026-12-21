@@ -56,6 +56,6 @@ export function updatePlayer(dt: number, camYaw: number, enabled: boolean, dyn?:
     c.locomote(s, dt);
     placeVisual();
     setBlob(player.blob, player.x, player.z, P.blob);
-  }
+  } else c.locomote(0, dt);   // seated in the auto: idle, drive.ts bends the legs and arms afterwards
   c.update(dt);
 }

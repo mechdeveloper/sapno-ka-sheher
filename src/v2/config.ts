@@ -134,6 +134,23 @@ export const PLAY = {
     follow: 12,                                   // 1/s, how fast the pivot follows the target
     wallPad: 0.3, minDist: 1.2, easeOut: 4,       // m: stay this far from walls, never closer than minDist, ease back out at 4 m/s
   },
+  // The auto (Step 6). Kinematic bicycle model on flat ground; arcade numbers.
+  drive: {
+    thrust: 8.0, drag: 0.55,                      // v += (thrust * gas - drag * v) dt: top speed thrust / drag = 14.5 m/s (52 km/h)
+    friction: 1.0, brake: 16, reverseAccel: 4, reverseMax: 4,   // m/s^2 (rolling friction without gas), m/s
+    sandMul: 0.45,                                // thrust (and so top speed) on sand
+    steerRate: 3.5, steerReturn: 5,               // 1/s toward the input, and back to centre
+    maxSteer: 0.60, steerSpeed: 5.5, wheelBase: 1.75,   // rad wheel angle at standstill, m/s at which it is halved by 1/(1+(v/5.5)^2), m
+    radius: 0.7, offset: 0.75,                    // two collision circles at +-0.75 m along the heading
+    bounce: 1.35, keep: 0.75, nudge: 1.5,         // velocity reflection, speed kept at a full 3 m/s hit, yaw nudge per metre of penetration
+    bumpSpeed: 3, shake: 0.15,                    // impact speed that makes a bump sound and camera shake (s)
+    rollK: 0.018, rollMax: 0.14, pitchK: 0.006, pitchMax: 0.05, bodyEase: 8,   // body lean (rad), applied to the body mesh only
+    wheelR: 0.22, blob: 1.3,
+    enterRange: 2.2, exitSpeed: 1.5,              // m to a parked auto to get in, m/s under which you can get out
+    seat: { y: 0.9, z: 0.25 },                    // driver seat top in the auto's own space
+    pose: { thigh: -1.45, shin: 1.5, arm: -0.9, forearm: -0.5 },   // rad about the character's right axis, applied after the mixer
+    cam: { dist: 7.5, distPortrait: 9, pitch: 0.28, pivotH: 1.6, fov: 50, fovPortrait: 62, fovGain: 8, vRef: 14, idle: 1.5, ease: 3 },
+  },
 };
 
 // the name shown for where you are (x decides); the HUD adds hysteresis

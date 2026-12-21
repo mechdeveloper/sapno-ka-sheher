@@ -12,10 +12,23 @@ const STICK = { base: 120, knob: 52, maxR: 50, dead: 0.12, run: 0.85 };
 let touchUI = false, playMode = true, touchSeen = false;
 let stickOwner = '', lookOwner = '', ox = 0, oy = 0, sx = 0, sy = 0, mag = 0, lx = 0, ly = 0;
 let base: HTMLElement, knob: HTMLElement, act: HTMLButtonElement, actHandler: (() => void) | null = null;
+// driving buttons (touch): held state of each, written into `input` by updateHud
+const dk = { left: false, right: false, gas: false, brake: false, horn: false };
+let driveUI = false, outBtn: HTMLButtonElement, hint: HTMLElement, outHandler: (() => void) | null = null;
 
 export function mountHud() {
   document.body.insertAdjacentHTML('beforeend',
-    `<div id="v2-stick"><div id="v2-knob"></div></div><button id="v2-act" type="button" hidden></button>`);
+    `<div id="v2-stick"><div id="v2-knob"></div></div><button id="v2-act" type="button" hidden></button>
+     <div id="v2-hint" hidden></div>
+     <div id="v2-drive">
+       <button class="dv" id="dv-left" data-k="left" type="button">◀</button><button class="dv" id="dv-right" data-k="right" type="button">▶</button>
+       <button class="dv" id="dv-brake" data-k="brake" type="button">Brake</button><button class="dv" id="dv-gas" data-k="gas" type="button">Gas</button>
+       <button class="dv" id="dv-horn" data-k="horn" type="button">Horn</button><button class="dv" id="dv-out" type="button">Out</button>
+     </div>`);
+  hint = document.getElementById('v2-hint')!; outBtn = document.getElementById('dv-out') as HTMLButtonElement;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#v2-drive .dv[data-k]')) holdButton(b, b.dataset.k as keyof typeof dk);
+  const out = (e: Event) => { e.preventDefault(); e.stopPropagation(); outHandler?.(); };
+  outBtn.addEventListener('touchstart', out, { passive: false }); outBtn.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || !touchSeen) out(e); });
   base = document.getElementById('v2-stick')!; knob = document.getElementById('v2-knob')!; act = document.getElementById('v2-act') as HTMLButtonElement;
   const press = (e: Event) => { e.preventDefault(); e.stopPropagation(); actHandler?.(); };
   act.addEventListener('touchstart', press, { passive: false }); act.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || !touchSeen) press(e); });
@@ -46,13 +59,28 @@ export function mountHud() {
   addEventListener('blur', () => { releaseStick(); lookOwner = ''; });
 }
 
+// a button that stays pressed while at least one finger (or the mouse) is on it; several buttons can be held at once
+function holdButton(b: HTMLButtonElement, key: keyof typeof dk) {
+  const ids = new Set<string>(), set = () => { dk[key] = ids.size > 0; b.classList.toggle('down', dk[key]); };
+  const down = (id: string, e: Event) => { e.preventDefault(); e.stopPropagation(); ids.add(id); set(); };
+  const up = (id: string, e: Event) => { e.preventDefault(); ids.delete(id); set(); };
+  b.addEventListener('touchstart', (e) => { touchSeen = true; for (let i = 0; i < e.changedTouches.length; i++) down('t' + e.changedTouches[i].identifier, e); }, { passive: false });
+  const tend = (e: TouchEvent) => { for (let i = 0; i < e.changedTouches.length; i++) up('t' + e.changedTouches[i].identifier, e); };
+  b.addEventListener('touchend', tend, { passive: false }); b.addEventListener('touchcancel', tend, { passive: false });
+  b.addEventListener('pointerdown', (e) => { if (touchSeen && e.pointerType !== 'mouse') return; try { b.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } down('p' + e.pointerId, e); });
+  const pup = (e: PointerEvent) => { if (touchSeen && e.pointerType !== 'mouse') return; up('p' + e.pointerId, e); };
+  b.addEventListener('pointerup', pup); b.addEventListener('pointercancel', pup);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function releaseDrive() { for (const k of Object.keys(dk) as (keyof typeof dk)[]) dk[k] = false; document.querySelectorAll('#v2-drive .dv.down').forEach((b) => b.classList.remove('down')); }
+
 function enableTouchUI() { touchUI = true; document.body.classList.add('touch'); }
 
 function contactDown(id: string, x: number, y: number) {
   if (!touchUI) enableTouchUI();
   if (!playMode) return;
   const W = innerWidth, H = innerHeight;
-  if (!stickOwner && x < W * 0.45 && y > H * 0.4) {
+  if (!driveUI && !stickOwner && x < W * 0.45 && y > H * 0.4) {
     stickOwner = id;
     const r = STICK.base / 2, m = 8;   // keep the whole base on screen
     ox = Math.max(r + m, Math.min(W - r - m, x)); oy = Math.max(r + m, Math.min(H - r - m, y));
@@ -85,6 +113,14 @@ function releaseStick() {
 
 // call every frame after updateInput(): a held stick replaces the keyboard walking input
 export function updateHud() {
+  if (driveUI) {   // touch driving buttons add to whatever the keyboard set
+    const st = (dk.right ? 1 : 0) - (dk.left ? 1 : 0);
+    if (st) input.steer = st;
+    if (dk.gas) input.throttle = 1;
+    if (dk.brake) input.brake = 1;
+    if (dk.horn) input.horn = true;
+    return;
+  }
   if (!stickOwner) return;
   const len = Math.hypot(sx, sy) || 1;
   const m = mag < STICK.dead ? 0 : (mag - STICK.dead) / (1 - STICK.dead);
@@ -99,9 +135,22 @@ export function setActionButton(label: string | null, handler?: () => void) {
   if (label === null) { act.hidden = true; actHandler = null; return; }
   act.hidden = false; act.textContent = label; actHandler = handler ?? null;
 }
+// driving: the joystick and the round button give way to the six driving buttons. onOut runs when "Out" is tapped.
+export function setDriveUI(on: boolean, onOut?: () => void) {
+  driveUI = on; outHandler = onOut ?? null; document.body.classList.toggle('driving', on);
+  releaseStick(); releaseDrive();
+  if (on) setActionButton(null);
+}
+export function setOutEnabled(ok: boolean) { outBtn?.classList.toggle('dim', !ok); }
+// desktop prompt chip, bottom centre ("E  Get in"); null hides it
+export function setHint(text: string | null, dim = false) {
+  if (!hint) return;
+  if (text === null) { hint.hidden = true; return; }
+  hint.hidden = false; hint.textContent = text; hint.classList.toggle('dim', dim);
+}
 export function setHudMode(play: boolean) {
   playMode = play; document.body.classList.toggle('mode-play', play);
-  if (!play) { releaseStick(); lookOwner = ''; }
+  if (!play) { releaseStick(); releaseDrive(); lookOwner = ''; }
 }
 export const touchEnabled = () => touchUI;
 // for the ?touchdebug=1 overlay
