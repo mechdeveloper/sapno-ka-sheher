@@ -143,7 +143,7 @@ export function updateDrive(dt: number, enabled: boolean, dyn?: Dyn[]) {
   for (const s of [1, -1]) {
     hit.x = drive.x + s * D.offset * fx; hit.z = drive.z + s * D.offset * fz;
     const ox = hit.x, oz = hit.z;
-    resolveCircle(hit, D.radius, dyn);
+    resolveCircle(hit, D.radius, dyn, true);                                         // an auto: also stopped by the vehicle-only boxes (shopfronts)
     if (!hit.hit) continue;
     drive.x += hit.x - ox; drive.z += hit.z - oz;                                    // always pushed out, so it cannot get stuck
     const un = drive.v * (fx * hit.nx + fz * hit.nz);                                // speed into the surface (negative = into it)

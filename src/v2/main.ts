@@ -11,7 +11,7 @@ import { loadRickshaw } from './rickshaw';
 import { buildJuhu, updateJuhu } from './juhu';
 import { buildBackdrop } from './backdrop';
 import { buildGlow } from './glow';
-import { buildColliderDebug, colliderCount, groundY, camBoxes, pointSolid } from './collide';
+import { buildColliderDebug, colliderCount, groundY, camBoxes, pointSolid, allColliders } from './collide';
 import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { input, updateInput, takeEdge, pushEdge, holdKeys, takeLook } from './input';
@@ -146,6 +146,7 @@ if (TEST) {
     state: () => ({ mode, onFoot: player.onFoot, pos: { x: +player.x.toFixed(2), z: +player.z.toFixed(2) }, yaw: +player.yaw.toFixed(2), speed: +player.speed.toFixed(2),
       place: placeAt(player.x).en, camYaw: +cam.yaw.toFixed(2), camDist: +cam.curDist.toFixed(2), camPos: camera.position.toArray().map(v => +v.toFixed(2)), peds: 0, traffic: 0,
       driving: drive.active, near: !!drive.near, car: { x: +drive.x.toFixed(2), z: +drive.z.toFixed(2), yaw: +drive.yaw.toFixed(2), v: +drive.v.toFixed(2), steer: +drive.steer.toFixed(2), delta: +drive.delta.toFixed(3), roll: +drive.roll.toFixed(3), pitch: +drive.pitch.toFixed(3), sand: drive.sand, impact: +drive.impact.toFixed(2) }, audio: audioState() }),
+    colliderList: () => allColliders().map(c => ({ k: c.kind, x: +c.x.toFixed(2), z: +c.z.toFixed(2), hw: +c.hw.toFixed(2), hd: +c.hd.toFixed(2), r: +c.r.toFixed(2), tall: c.tall, who: c.who, on: c.active })),
     // read-only: is the camera inside a camera blocker (awning, sign, ceiling), and the smallest sideways gap to one at its height
     camInfo: () => {
       const p = camera.position; let inside = 0, gap = 1e9;

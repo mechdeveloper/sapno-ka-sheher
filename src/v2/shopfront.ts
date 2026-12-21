@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sign } from '../world/signs';   // the only v1 import allowed
-import { PAL, SHOPS, Shop, Preset, rng, SEED } from './config';
+import { PAL, SHOPS, Shop, Preset, rng, SEED, TILE } from './config';
 import { vbox } from './geo';
 import { onTimeChange } from './timeOfDay';
 import { addPool } from './glow';
@@ -39,8 +39,10 @@ const GOODS = [...PAL.awnings, ...PAL.walls.slice(0, 4), 0xf4f1ea];
 
 // Open shopfront: a shallow room under the awning. Back wall, floor, ceiling and side walls, a shelf with goods,
 // a counter with items and a stack of crates. All pieces share one vertex-coloured mesh.
-function interior(it: ShopItem, rand: () => number, baseY: number): { inside: THREE.BufferGeometry; shell: THREE.BufferGeometry } {
+// solids: what a person cannot walk through, in the room's own frame [x across the front, z out from the back wall, width, depth]
+function interior(it: ShopItem, rand: () => number, baseY: number): { inside: THREE.BufferGeometry; shell: THREE.BufferGeometry; solids: [number, number, number, number][] } {
   const w = it.w, D = THREE.MathUtils.clamp(1.2 - it.gDist, 0.9, 2.6), H = 2.2, parts: THREE.BufferGeometry[] = [];
+  const solids: [number, number, number, number][] = [];
   const pick = () => GOODS[Math.floor(rand() * GOODS.length)];
   parts.push(vbox(w, H, 0.06, 0, H / 2, 0.03, PAL.litWindow));                    // warm back wall
   parts.push(vbox(w, 0.06, D, 0, 0.03, D / 2, 0x8a6a4a));                        // floor
@@ -54,10 +56,14 @@ function interior(it: ShopItem, rand: () => number, baseY: number): { inside: TH
   }
   // 2. counter near the front with a few items
   const cx = (rand() - 0.5) * (w * 0.4), cw = Math.min(3.6, w * 0.5);
+  solids.push([cx, D - 0.45, cw, 0.55]);
   parts.push(vbox(cw, 0.9, 0.55, cx, 0.45, D - 0.45, PAL.railing));
   for (let i = 0; i < 3; i++) parts.push(vbox(0.4, 0.25 + rand() * 0.2, 0.3, cx - cw / 2 + 0.5 + i * (cw - 1) / 2, 0.9 + 0.15, D - 0.45, pick()));
   // 3. stacked crates at one side
   const sx = (rand() < 0.5 ? -1 : 1) * (w / 2 - 0.55);
+  solids.push([sx, 0.5, 0.7, 0.6]);
+  solids.push([0, 0.23, w - 0.8, 0.46]);                                           // the shelves along the back wall (their goods stick out to 0.46 m)
+  for (const s of [-1, 1]) solids.push([s * (w / 2 + 0.03), D / 2, 0.12, D]);     // the two side walls
   parts.push(vbox(0.7, 0.5, 0.6, sx, 0.31, 0.5, 0xa8783e), vbox(0.7, 0.5, 0.6, sx, 0.81, 0.5, 0xb88a4e), vbox(0.5, 0.4, 0.5, sx, 1.26, 0.5, pick()));
   // outside of the box (sides and roof): the building's wall colour in a darker shade, lit like the walls
   const shell = [-1, 1].map(sx => vbox(0.06, H + 0.14, D + 0.04, sx * (w / 2 + 0.03), (H + 0.14) / 2, D / 2 + 0.02, it.wallTint, 0.55));
@@ -67,7 +73,14 @@ function interior(it: ShopItem, rand: () => number, baseY: number): { inside: TH
   const place = new THREE.Matrix4().compose(new THREE.Vector3(gx, baseY, gz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(it.dx, it.dz)), new THREE.Vector3(1, 1, 1));
   const inside = mergeGeometries(parts, false)!, outside = mergeGeometries(shell, false)!;
   inside.applyMatrix4(place); outside.applyMatrix4(place);
-  return { inside, shell: outside };
+  return { inside, shell: outside, solids };
+}
+
+// Where the room's own frame sits in the world: the ground-floor wall at x = 0, facing (dx, dz) along +z.
+function roomToWorld(it: ShopItem, lx: number, lz: number, w: number, d: number) {
+  const gx = it.x - it.dx * it.gDist, gz = it.z - it.dz * it.gDist;
+  const cx = gx + lx * it.dz + lz * it.dx, cz = gz - lx * it.dx + lz * it.dz;
+  return it.dz !== 0 ? { cx, cz, w, d } : { cx, cz, w: d, d: w };
 }
 
 // ground footprint of the open shop room (same numbers as interior()): a box in front of the ground-floor wall
@@ -118,7 +131,15 @@ export class Shopfronts {
     const shells = new THREE.Mesh(mergeGeometries(built.map(b => b.shell), false)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
     shells.name = 'shop-shells'; shells.castShadow = true; shells.receiveShadow = true; parent.add(shells);
     // a soft warm pool on the footpath and road edge in front of every open shop (same pool mesh as the lamps)
-    this.items.forEach(it => { const f = roomFootprint(it); addBox(f.cx, f.cz, f.w, f.d, false); });
+    // Collision. People walk into the open rooms: only what is really in them is solid (counter, crates, back shelves, side walls).
+    // Autos are stopped by one more, vehicle-only box per shop: the whole lot width, from behind the wall to 0.3 m in front of the
+    // room opening (0.3 m covers the front corners of the auto's body, which stick out of its two collision circles).
+    built.forEach((b, i) => {
+      const it = this.items[i], D = THREE.MathUtils.clamp(1.2 - it.gDist, 0.9, 2.6);
+      for (const [lx, lz, w, d] of b.solids) { const r = roomToWorld(it, lx, lz, w, d); addBox(r.cx, r.cz, r.w, r.d, false); }
+      const z0 = -1, z1 = D + 0.3, r = roomToWorld(it, 0, (z0 + z1) / 2, TILE, z1 - z0);
+      addBox(r.cx, r.cz, r.w, r.d, false, 'vehicle');
+    });
     // camera-only blockers (nobody collides with them): the follow camera keeps out of awnings, signs and room ceilings
     this.items.forEach(it => {
       const box = (along: number, w: number, d: number, y0: number, y1: number) => {   // `along`: distance from the wall plane toward the street

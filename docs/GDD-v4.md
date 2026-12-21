@@ -23,13 +23,13 @@ A GTA-style open Mumbai in the browser, on laptop and phone. Stylised-realistic 
 | Awnings and stalls | red `#d6452b`, marigold `#f2a541`, teal `#1e6f8c`, green `#0f6e56`, magenta `#c0398a`, maroon `#7a1f2b` |
 | Signs | gold `#FFC93C`, navy `#1B1F3B`, cream `#F4F1EA`, mint `#5DCAA5` |
 | Chawl | railing `#5a3a2a`, doors `#2f6f7a`, roof `#8a4a3a` |
-| Rickshaw | yellow `#f2c21a`, green `#2e8b3d`, canopy `#161616`, seat `#6a3a2a` |
+| Rickshaw | black body `#1b1b1e`, yellow canvas hood and trim `#f2c21a`, seat `#6a3a2a` (real Mumbai livery) |
 | Ground | road `#c8c0b4`, footpath `#b9ae9c`, earth `#8a8478`, dry grass `#9aa873` |
 | Beach | sand `#e6cf9a`, wet sand `#c9b07a`, foam `#ffffff`, palm `#4f8f4a` / `#8a6a4a` |
 | Light | lit window `#ffc27a`, lamp `#ffd27a`, shop glow `#ffd9a0`, dark glass `#2a3340` |
 
 ## Assets and licence
-CC0 only: Kenney City Kit (Roads, Commercial, Suburban) and Kenney Car Kit; Quaternius Ultimate Modular Men and Women packs (animated characters, `public/assets/quaternius/`, licence kept next to them); Poly Haven textures and HDRI planned for evening 3. The rickshaw, chawls, stalls, palms and sign textures are made in code. Only the GLB models we use are kept in `public/assets/kenney/`, each pack with its licence file.
+CC0 only: Kenney City Kit (Roads, Commercial, Suburban) and Kenney Car Kit; Quaternius Ultimate Modular Men and Women packs (animated characters, `public/assets/quaternius/`, licence kept next to them); Poly Haven textures and HDRI planned for evening 3. The rickshaw is modelled in Blender by `scripts/v2-blender-auto.py` and exported to `public/assets/sapno/auto-rickshaw.glb` (original work, about 1.4k triangles). The chawls, stalls, palms and sign textures are made in code. Only the GLB models we use are kept in `public/assets/kenney/`, each pack with its licence file.
 
 ## Tech
 Three.js 0.160, Vite, TypeScript. Instanced and merged meshes, shadows only near the camera, no real point lights (lamps are glowing meshes plus bloom). v2 imports no v1 module except `src/world/signs.ts`.
@@ -61,10 +61,10 @@ First-time help: on laptops a controls panel (bottom-left, content switches betw
 ### Evening 2 status: Steps 0 to 6 done, 7 to 11 open
 Done: Quaternius characters (leg IK baked in Blender from the packs' `.blend` files, see `public/assets/quaternius/README.md`), collisions, walking and the follow camera, phone controls, getting in and driving the auto with sound, first-time help. Open: Step 7 (place label and minimap), Step 8 (traffic), Step 9 (pedestrians), Step 10 (performance pass), Step 11 (final screenshots).
 
-Next-session tasks, in addition to Steps 7 to 11:
-1. **Redesign the auto rickshaw** so it looks like a real Mumbai auto from every angle, especially from behind (today the back is a flat black panel). Consider modelling it in Blender and exporting a GLB with separate wheels and body.
-2. **Chase camera vs shop awnings and signs:** driving along the kerb (for example pulling out of the auto stand) puts the camera right above the awnings and signs, which fill part of the screen. Make the camera avoid them (lift, lean toward the road centre, or treat them as camera-only obstacles).
-3. **Stop the auto driving into the open shop rooms:** only the counters are solid, so the auto can enter a shopfront room by 0.5 to 1.5 m. Give the rooms (or the building line) a collider for vehicles.
+Evening 3, part 1 (done, in addition to Steps 7 to 11 above):
+1. **Auto rickshaw redesigned** in Blender: black body, yellow canvas hood, one visible front wheel on a steering fork, open sides, tail lights and number plate at the back, head and tail lamps that glow at dusk and night, a brake light. Same size, wheel positions and seat as before, so the driving numbers did not change.
+2. **Chase camera vs awnings and signs:** awnings, signs and room ceilings are camera-only blockers with heights (`addCamBox`). The follow camera leans sideways away from them (`PLAY.cam.clear`, eased) and looks partly along the lean, then a 3D ray test pulls it in if something is between it and the target. Same code on foot.
+3. **Shopfronts:** each shop gets a vehicle-only collider across its whole lot, to 0.3 m in front of the room opening (`who: 'vehicle'`), so autos stop at the line (corners get at most 0.2 m into the margin). The old whole-room box is gone: only the counter, crates, back shelves and side walls are solid, so people can walk into the rooms. Test hooks (`?test=1`): `v2.camInfo()`, `v2.autoCorners()`, `v2.colliderList()`.
 
 ## Out of scope for evening 2
 Multiplayer, Claude calls, rain, the driving job.
