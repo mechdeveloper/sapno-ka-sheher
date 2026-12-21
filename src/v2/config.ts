@@ -96,3 +96,19 @@ export const VIEWS: Record<ViewKey, { pos: [number, number, number]; target: [nu
   street: { pos: [-50, 10.5, 1.5], target: [-8, 3, 0], label: 'Street' },
   beach: { pos: [-128, 9, 20], target: [-190, 1, -4], label: 'Beach' },
 };
+
+// ---- evening 2: gameplay numbers (every tunable lives here; each step adds its own section) ----
+export const PLAY = {
+  char: {
+    menHeight: 1.72, womenHeight: 1.60,           // metres; the packed models are 1.83 m (men) and 1.81 m (women)
+    hair: 0x1c1612,
+    skin: [0x7a4a30, 0x8d5a3b, 0xa56b46, 0xb87d55, 0xc68e63, 0xd2a074],
+    shirt: [0xf4f1ea, 0x8fa8c8, 0xb8d4b0, 0xf2dfb8, 0xd9a0a8],
+    trousers: [0x2a3340, 0x3b2a1f, 0x1B1F3B, 0x8a7a5a],
+    kurta: [0xf4f1ea, 0xe3b04b, 0x7fb0a8, 0xd98b6b],
+    kurtaBottom: [0xf4f1ea, 0xf2dfb8],
+    sari: PAL.awnings,                            // top and bottom get the same colour
+    menKurtaShare: 0.4, womenSariShare: 0.6, womenKurtaShare: 0.4,
+    fade: 0.15,                                   // seconds to cross-fade between idle, walk and run
+  },
+};

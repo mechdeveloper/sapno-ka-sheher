@@ -10,6 +10,7 @@ import { buildVehicles } from './vehicles';
 import { buildJuhu, updateJuhu } from './juhu';
 import { buildBackdrop } from './backdrop';
 import { buildGlow } from './glow';
+import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
 const q = new URLSearchParams(location.search);
@@ -32,13 +33,14 @@ const world = new THREE.Group(); scene.add(world);
 const camParam = q.get('cam'); // test only: cam=x,y,z,tx,ty,tz
 if (TEST && camParam) { const v = camParam.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); controls.target.set(v[3], v[4], v[5]); }
 const ready = (async () => {
-  await loadAll(MANIFEST);
+  await Promise.all([loadAll(MANIFEST), loadCharacters()]);
   if (TEST) console.log('MODEL SIZES ' + JSON.stringify(sizeTable()));
   buildGround(world); buildRoads(world);
   await buildBlocks(world);
   buildProps(world);
   buildVehicles(world);
   buildJuhu(world); buildBackdrop(world);
+  if (TEST && q.get('chars') === '1') buildCharacterLineup(world, -30, -3.8);   // test only: 10 characters in a row
   buildGlow(world);   // last: every module has registered its pools and bulbs by now
   refreshShadows();
 })();
@@ -47,8 +49,8 @@ ready.then(() => ui.hideLoading());
 
 const frames: number[] = []; let last = performance.now();
 renderer.setAnimationLoop(() => {
-  const now = performance.now(); frames.push(now - last); last = now; if (frames.length > 120) frames.shift();
-  updateControls(); updateLighting(); updateJuhu(now / 1000); render();
+  const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); frames.push(now - last); last = now; if (frames.length > 120) frames.shift();
+  updateCharacterTest(dt); updateControls(); updateLighting(); updateJuhu(now / 1000); render();
 });
 
 if (TEST) {
