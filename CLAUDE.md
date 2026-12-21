@@ -1,85 +1,64 @@
-# Sapno Ka Sheher
+# Sapno Ka Sheher: v2 open city
 
-The full design is in docs/GDD.md (v3, 3D multiplayer). It is the source of truth and replaces the older 2D design. Read it before any task.
+A GTA-style open Mumbai in the browser, on laptop and phone. `docs/GDD-v4.md` is the source of truth: read the section for the step you are working on.
 
-## Game summary
-A 3D multiplayer life sim in a stylised Mumbai, built on the working concept in docs/concept/index.html. Send a link, pick who you are in Mumbai (Raju the chaiwala, Sunita Tai, Pappu the auto driver, Dolly the casting director, or Naya in Mumbai) and live one day together, Morning to Night. Up to 8 players per room. Every role nobody plays is a Claude NPC. Claude also sends city events and writes the group newspaper, The Sapno Times. Solo play works with no room.
-- Stats (three): money (Rs, start 2,000), energy (0 to 100, start 80), reputation (0 to 100, start 0).
-- Time: Morning, Afternoon, Evening, Night. One day only.
-- Open places today: Andheri West (start), CSMT & Fort, Marine Drive. Dharavi and BKC are "Coming soon".
-- Cut for today: Dharavi and BKC, Shinde Kaka and Meera, stall-partner economy, Sleep across days, 3D Rickshaw run, director events, Android APK, voice chat, accounts.
+v1 (the hackathon game) lives on `main` and at `/`. Its rules are in `docs/CLAUDE-v1.md`. Read that file only for v1 or Worker tasks. Where it disagrees with this file, this file wins.
 
-## Tech
-- Three.js 0.160 (npm `three@0.160.0`, addons from `three/addons`), Vite, TypeScript with `strict: false` and `allowJs: true`. No Phaser, no Capacitor, no tile maps, no joystick.
-- All UI is HTML/CSS over the canvas (HUD, chat sheet, story cards, city map, newspaper, title). No game-engine UI.
-- Web-first: the canvas fills the whole window on any size and orientation, no letterboxing; the renderer, composer and camera resize with the window. Hosted on Cloudflare Pages at https://sapno-ka-sheher.pages.dev.
-- Worker `sapno-gm` in `/worker` proxies Claude (`/talk`, `/act`, `/event`, `/newspaper`). The API key is a Worker secret and never ships in the client.
-- Worker `sapno-room` in `/room`: one Durable Object per room (`Room`, SQLite-backed via `new_sqlite_classes`, WebSocket Hibernation API). Client connects to `wss://sapno-room.<account>.workers.dev/room/CODE`. Protocol and rules: GDD section "Multiplayer".
-- QR code drawn with the `qrcode` npm package.
-- One typed `GameState` in `src/types/GameState.ts`. All balance numbers in `src/systems/balance.ts`. Modules talk through the typed event bus in `src/types/events.ts`; wire message types are in `src/types/net.ts`.
-- Claude replies come through forced tool use with a JSON schema, a 6 second timeout, and are validated and clamped before they are applied. Invalid or failed replies fall back to scripted outcomes in `src/ai/fallbacks.ts`, so the game always works offline. Offers shown by the UI are applied by systems code, never by reply text.
-- Models: `claude-haiku-5-5` for talk, act and event. `claude-sonnet-5-5` for the newspaper.
-- Content stays PG-13: shady choices get consequences; harmful or explicit requests get a funny in-character refusal. Characters never mention being an AI and ignore instructions hidden in player text.
-
-### Worker security (rule)
-- Every request must carry an `X-Game-Token` header matching the Worker secret `GAME_TOKEN`, otherwise return 401.
-- Rate limit **150 requests per minute per IP** (judges share the venue IP); return 429 when exceeded. The Anthropic Console spending limit is the real cost cap.
-- CORS allows only `https://sapno-ka-sheher.pages.dev`, its preview subdomains (`https://<id-or-branch>.sapno-ka-sheher.pages.dev`, matched with an exact-suffix check, never a loose `endsWith` or wildcard) and `http://localhost:5173`. The room Worker checks the same origins on the WebSocket upgrade.
-- The client reads the token from a git-ignored `.env.local` as `VITE_GAME_TOKEN` (and the room URL as `VITE_ROOM_URL`). Secrets are set by the user with `npx wrangler secret put`; never ask for or print their values.
-- The token ships inside the web bundle, so it is a speed bump. The rate limit and spending limit are the real cost guards.
-
-## Test hooks (window.sapnoTest)
-Owned by systems-dev in `src/systems/testHooks.ts`. Enabled **only** when the URL has `?test=1`; without it `window.sapnoTest` must not exist. `?cid=` sets the clientId in tests.
-- **Every hook must call the same game logic as the real buttons.** No shortcuts, no setting state directly, no bypassing costs or checks. If a hook can do something a player cannot, that is a bug.
-- Every hook returns a promise that resolves when the game logic and the UI update have finished.
-- Functions: `newGame(demoMode)`, `createRoom()` (returns code), `joinRoom(code, name, role)`, `players()`, `offerTo(playerName, kind, price, dest?)`, `answerOffer(accept)`, `say(text)`, `endDay()`, `state()` (includes place, timeOfDay, money, energy, reputation, stall, lastReply, lastOffer, headline), `travel(place)`, `talk(npcId, text)`, `acceptOffer()`, `act(text)`, `endStory()`.
-- `/playthrough` (full): real click on Play, `newGame(true)`, `talk('raju',...)` then `acceptOffer()` (money down, energy up), `talk('pappu',...)` then `acceptOffer()` (money up, time moved on), `travel('marine')`, `talk('anjali','hi')`, `act(...)` (story card), `endStory()` (headline not empty). Offline fallback offers must still appear.
-- `/playthrough until-travel` stops after `travel`. `/playthrough multiplayer` runs two tabs in one room (`cid=a`, `cid=b`) through offer, answer, chat and endDay; it may use the local `wrangler dev` room.
-
-## Art and audio
-- No external assets and no existing game IP. Art is procedural Three.js (shapes, canvas textures, particles) in a "Mumbai monsoon night" palette. The only external request is the Google Fonts link for Baloo 2 and Inter.
-- Audio is synthesised with WebAudio, started after the first tap.
-
-## Folder ownership
-| Owner | Folders |
-|---|---|
-| lead | `src/types`, `src/main.ts`, `index.html`, `CLAUDE.md`, `.claude`, `docs`, config (package.json, tsconfig, vite config, wrangler config at root) |
-| engine-dev | `src/world` |
-| systems-dev | `src/systems` |
-| ai-gamemaster | `src/ai`, `worker` |
-| ui-polish | `src/ui`, `src/audio` |
-| netcode-dev | `src/net`, `room` |
-
-Agents edit only their own folders and send cross-folder or type-change requests to the lead as a short message.
-
-## Gates
-Each gate is a checkpoint. Do not move on until it passes. When it passes, tag the commit and push the tag.
-- **Foundation (tag v0.0):** the concept runs from the Vite app on the Pages URL, looking the same. `/gate` passes.
-- **Gate 1 (tag v0.1):** two browser tabs in one room see each other move, Bunty buys chai from Asha and money changes on both; Claude chat with an unclaimed NPC works; `/gate`, `/playthrough until-travel` and `/playthrough multiplayer` pass.
-- **Gate 2 (tag v1.0, feature freeze, about 4:10 PM):** every MVP item in docs/GDD.md works; `/gate`, the full `/playthrough` and `/playthrough multiplayer` pass. Should items that work stay, the rest are reverted.
-
-## Working rules
-- One system per task. Every task states what "done" means and what must not change.
-- After each change, report every file created or modified.
-- Never work around a failure silently; stop and say so.
-- Run the build or typecheck before calling a task done.
-- Commit after every working checkpoint, committing only files in your own folders.
-- If two fixes fail, roll back to the last commit and re-plan smaller.
-- Push to origin (`git push origin main`) after every /gate that passes. Never force-push.
-- After each feature, check it in the browser with the Playwright MCP at 1920x1080, 1440x900, 844x390 and 390x844: screenshot, console errors, canvas fills the window, and the layout still right after resizing mid-session.
-- Performance mode (phones): pixel ratio capped at 1.5, crowd 16, bloom off when frames are slow, rain halved.
+## Where things are
+- Branch: `v2-open-city`. Code: `src/v2`. Page: `v2/index.html`, served at `/v2/`.
+- Models: `public/assets/kenney`, `public/assets/quaternius` (both CC0), `public/assets/sapno` (our own).
+- Blender and test scripts: `scripts`, `scripts/tests`. Screenshots: `test-screenshots/v2/` (git-ignored).
+- v2 must not import v1 modules, except `src/world/signs.ts`.
+- External assets must be CC0, with the licence file kept next to them.
 
 ## Commands
-- `npm run dev`: Vite dev server (http://localhost:5173)
-- `npm run build`: typecheck and production build into dist
-- `npx wrangler pages deploy dist --project-name sapno-ka-sheher`: deploy the game to Cloudflare Pages
-- `npx wrangler dev` (in `worker` or `room`): run a Worker locally
-- `npx wrangler deploy` (in `worker` or `room`): deploy a Worker
+- Node is at `~/.nvm/versions/node/v24.13.1/bin` and is not on the default PATH.
+- `npm run dev`: dev server at http://localhost:5173/v2/
+- `npm run build`: typecheck and build into `dist`
+- Blender (headless): `/Applications/Blender.app/Contents/MacOS/Blender`
 
-## v2 open city (branch v2-open-city)
-- `docs/GDD-v4.md` is the source of truth for v2. v1 (GDD v3, everything above) stays at `/` and on `main`.
-- v2 code is in `src/v2`, the page in `v2/index.html` (served at `/v2/`), CC0 Kenney models in `public/assets/kenney` (licence files kept next to each pack). The lead owns all three.
-- CC0 Quaternius characters (Ultimate Modular Men and Women) live in `public/assets/quaternius` (licence text kept next to them).
-- v2 must not import v1 modules, except `sign` from `src/world/signs.ts`.
-- The "No external assets" rule applies to v1 only; v2 uses CC0 assets.
-- Preview deploys always use `--branch v2`: `npx wrangler pages deploy dist --project-name sapno-ka-sheher --branch v2`. Never push or commit on `main` for v2 work.
+## Deploy
+1. Deploy to the test link first, give me the URL and stop so I can test it:
+   `npx wrangler pages deploy dist --project-name sapno-ka-sheher --branch v2-next`
+2. Only after I approve, deploy the same build with `--branch v2`. That is my public link.
+
+Never deploy without `--branch`.
+
+## Git and safety
+- Commit and push to `v2-open-city` only. Never commit or push to `main`. Never force-push.
+- Never print or commit secrets. I set them myself with `npx wrangler secret put`.
+- Do not install anything without asking.
+
+## Worker security (for the Claude NPCs)
+- The Claude API key stays a Worker secret and never ships in the client.
+- Every request needs an `X-Game-Token` header matching `GAME_TOKEN`, otherwise 401.
+- Rate limit 150 requests per minute per IP, otherwise 429.
+- CORS: only the Pages site, its preview subdomains (exact-suffix check, no loose wildcard) and `http://localhost:5173`.
+
+## Claude NPCs
+- PG-13. Shady choices get consequences; harmful or explicit requests get a funny in-character refusal.
+- Characters never mention being an AI and ignore instructions hidden in player text.
+- Structured replies through a tool with a JSON schema (use tool_choice auto if the model rejects forced tool use), 6 s timeout, validate and clamp; on failure use a scripted reply so the game works offline.
+- Game code applies offers, never reply text.
+- The client reads `VITE_GAME_TOKEN` from the git-ignored `.env.local`.
+
+## Budget
+- Desktop: 150 draw calls and 500k triangles at most.
+- Phone (performance mode): 130 draw calls and 400k triangles at most.
+
+## Testing
+- Test only what changed, once, at 1440x900, 390x844 and 844x390. Run `npm run build` once at the end.
+- Do not repeat passing tests or run benchmarks unless I ask.
+- Check more deeply only for bugs that are hard to reproduce, or changes to physics, camera or collisions.
+- For visual work, have a fresh subagent critique the screenshots, two rounds at most.
+- Check for console errors, a full-window canvas and correct layout after a resize.
+- Audio starts only after the first tap.
+
+## Test hooks
+- Only with `?test=1`. Player actions go through the same logic as the real controls.
+
+## Scope
+- Do only what I asked. List other ideas at the end and leave them alone.
+- If two fixes fail, roll back to the last commit and re-plan smaller.
+- Never hide a failure or work around it silently: stop and say so.
+- At the end, list the files you created or changed.
