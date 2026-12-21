@@ -75,3 +75,10 @@ Each gate is a checkpoint. Do not move on until it passes. When it passes, tag t
 - `npx wrangler pages deploy dist --project-name sapno-ka-sheher`: deploy the game to Cloudflare Pages
 - `npx wrangler dev` (in `worker` or `room`): run a Worker locally
 - `npx wrangler deploy` (in `worker` or `room`): deploy a Worker
+
+## v2 open city (branch v2-open-city)
+- `docs/GDD-v4.md` is the source of truth for v2. v1 (GDD v3, everything above) stays at `/` and on `main`.
+- v2 code is in `src/v2`, the page in `v2/index.html` (served at `/v2/`), CC0 Kenney models in `public/assets/kenney` (licence files kept next to each pack). The lead owns all three.
+- v2 must not import v1 modules, except `sign` from `src/world/signs.ts`.
+- The "No external assets" rule applies to v1 only; v2 uses CC0 assets.
+- Preview deploys always use `--branch v2`: `npx wrangler pages deploy dist --project-name sapno-ka-sheher --branch v2`. Never push or commit on `main` for v2 work.
