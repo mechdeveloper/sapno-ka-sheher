@@ -25,6 +25,7 @@ import { player, createPlayer, updatePlayer } from './player';
 import { cam, updateFollowCam, resetFollowCam } from './followCam';
 import { mountStatus, updateStatus, hudText } from './status';
 import { mountMinimap, buildMinimapLayer, updateMinimap, toggleMap, mapOpen, setMapProbe, mapProbeData, mapStats } from './minimap';
+import { initTraffic, updateTraffic, trafficBumped, trafficDyn, traffic, trafficStats, resetTraffic, simulate, Watch } from './traffic';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
 const q = new URLSearchParams(location.search);
@@ -71,6 +72,7 @@ const ready = (async () => {
   buildBlobs(world);
   createPlayer(world);
   initDrive(world);
+  initTraffic(world, [...PLAY.traffic.mix[perfMode ? 'phone' : 'desktop']]);
   if (TEST && q.get('chars') === '1') buildCharacterLineup(world, -30, -3.8);   // test only: 10 characters in a row
   if (TEST && q.get('debug') === 'colliders') buildColliderDebug(world);
   buildGlow(world);   // last: every module has registered its pools and bulbs by now
@@ -83,10 +85,18 @@ setOrbitEnabled(mode === 'debug'); ui.showViewButton(mode === 'debug');
 mountHud(); mountStatus(); mountMinimap(); setHudMode(mode === 'play');
 ready.then(() => { ui.hideLoading(); startHelp(); gameReady(); });
 
+// what traffic has to give way to
+const frustum = new THREE.Frustum(), viewMatrix = new THREE.Matrix4(), seen = new THREE.Sphere(new THREE.Vector3(), 3);
+const onScreen = (x: number, z: number) => { seen.center.set(x, 1, z); return frustum.intersectsSphere(seen); };
+function watch(): Watch {
+  frustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  return { foot: player.onFoot ? player : null, auto: drive.active ? drive : null, visible: onScreen, eye: player, sound: true };
+}
+
 // E / the "Get in" button: get into the nearest parked auto, or out of the one we drive (only when it is nearly stopped)
 function toggleAuto() {
   if (mode !== 'play') return;
-  if (drive.active) { if (getOut(world)) { setDriveUI(false); setHelpMode('foot'); } return; }
+  if (drive.active) { if (getOut(world, trafficDyn)) { setDriveUI(false); setHelpMode('foot'); } return; }
   const a = findNearAuto(); if (a) { getIn(a); setDriveUI(true, () => pushEdge('interact')); setHelpMode('car'); }
 }
 let promptKey = '', nearCardShown = false;
@@ -115,8 +125,11 @@ function frame() {
     if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
     if (takeEdge('interact')) toggleAuto();
     if (takeEdge('map') && mode === 'play') toggleMap();
-    updatePlayer(dt, cam.yaw, mode === 'play', undefined, cam.frameOff); diag.playerUpdates++;
-    updateDrive(dt, mode === 'play'); applySeatPose();
+    const around = watch();
+    updateTraffic(dt, around);
+    updatePlayer(dt, cam.yaw, mode === 'play', trafficDyn, cam.frameOff); diag.playerUpdates++;
+    updateDrive(dt, mode === 'play', trafficDyn); applySeatPose();
+    if (drive.impact > 0.5) trafficBumped(around);
     updateCharacterTest(dt);
     if (mode === 'play') {
       if (drive.active) updateFollowCam(dt, drive.x, drive.y, drive.z, chaseParams(drive.v));
@@ -149,8 +162,16 @@ if (TEST) {
     },
     camYaw: (y: number) => { cam.yaw = y; },
     state: () => ({ mode, onFoot: player.onFoot, pos: { x: +player.x.toFixed(2), z: +player.z.toFixed(2) }, yaw: +player.yaw.toFixed(2), speed: +player.speed.toFixed(2),
-      place: placeAt(player.x).en, camYaw: +cam.yaw.toFixed(2), camDist: +cam.curDist.toFixed(2), camPos: camera.position.toArray().map(v => +v.toFixed(2)), peds: 0, traffic: 0,
+      place: placeAt(player.x).en, camYaw: +cam.yaw.toFixed(2), camDist: +cam.curDist.toFixed(2), camPos: camera.position.toArray().map(v => +v.toFixed(2)), peds: 0, traffic: traffic.length,
       driving: drive.active, near: !!drive.near, car: { x: +drive.x.toFixed(2), z: +drive.z.toFixed(2), yaw: +drive.yaw.toFixed(2), v: +drive.v.toFixed(2), steer: +drive.steer.toFixed(2), delta: +drive.delta.toFixed(3), roll: +drive.roll.toFixed(3), pitch: +drive.pitch.toFixed(3), sand: drive.sand, impact: +drive.impact.toFixed(2) }, audio: audioState() }),
+    trafficList: () => traffic.map(c => ({ kind: c.kind, x: +c.box.x.toFixed(2), z: +c.box.z.toFixed(2), yaw: +Math.atan2(c.box.fx, c.box.fz).toFixed(2), v: +c.v.toFixed(2), blocker: c.blocker, waited: +c.waited.toFixed(1) })),
+    trafficStats: () => ({ ...trafficStats }),
+    // fresh traffic stepped `seconds` of game time at once. withPlayer false = out of the way, true = where they are now
+    trafficSim: (seconds: number, n: 'desktop' | 'phone', withPlayer: boolean, seed?: number, dt?: number) => {
+      resetTraffic([...PLAY.traffic.mix[n]], seed);
+      const here = { x: player.x, z: player.z, vx: 0, vz: 0 };
+      return simulate(seconds, { foot: withPlayer ? here : null, auto: null, visible: () => false, eye: withPlayer ? here : { x: 1e4, z: 1e4 }, sound: false }, dt);
+    },
     colliderList: () => allColliders().map(c => ({ k: c.kind, x: +c.x.toFixed(2), z: +c.z.toFixed(2), hw: +c.hw.toFixed(2), hd: +c.hd.toFixed(2), r: +c.r.toFixed(2), tall: c.tall, who: c.who, on: c.active })),
     // read-only: is the camera inside a camera blocker (awning, sign, ceiling), and the smallest sideways gap to one at its height
     camInfo: () => {

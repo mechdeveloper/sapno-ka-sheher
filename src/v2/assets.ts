@@ -3,7 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Keys look like 'city-roads/road-straight'. Files live in public/assets/kenney/<kit>/<name>.glb
-export interface Model { key: string; geometry: THREE.BufferGeometry; size: THREE.Vector3; }
+// parts: the car kit's separate meshes (body, wheels) in the same space as `geometry`, so a car can be reshaped with round wheels
+export interface Model { key: string; geometry: THREE.BufferGeometry; size: THREE.Vector3; parts?: { name: string; geometry: THREE.BufferGeometry }[]; }
 export const models: Record<string, Model> = {};
 const kitMaterials: Record<string, THREE.MeshStandardMaterial> = {};
 export const kitMaterial = (kit: string) => kitMaterials[kit];
@@ -15,7 +16,7 @@ async function loadOne(key: string) {
   const gltf = await loader.loadAsync(url(key));
   const kit = key.split('/')[0];
   gltf.scene.updateMatrixWorld(true);
-  const geos: THREE.BufferGeometry[] = [];
+  const geos: THREE.BufferGeometry[] = [], names: string[] = [];
   gltf.scene.traverse((o: any) => {
     if (!o.isMesh) return;
     if (!kitMaterials[kit]) {
@@ -26,15 +27,17 @@ async function loadOne(key: string) {
     for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     if (g.index) g = g.toNonIndexed();
-    g.applyMatrix4(o.matrixWorld); geos.push(g);
+    g.applyMatrix4(o.matrixWorld); geos.push(g); names.push(o.name);
   });
   const geometry = mergeGeometries(geos, false)!;
   geometry.computeBoundingBox();
   const b = geometry.boundingBox!;
-  geometry.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+  const off = new THREE.Vector3(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+  geometry.translate(off.x, off.y, off.z);
+  const parts = kit === 'car-kit' ? geos.map((g, i) => ({ name: names[i], geometry: g.translate(off.x, off.y, off.z) })) : undefined;
   geometry.computeBoundingBox(); geometry.computeBoundingSphere();
   const size = new THREE.Vector3(); geometry.boundingBox!.getSize(size);
-  models[key] = { key, geometry, size };
+  models[key] = { key, geometry, size, parts };
 }
 
 export async function loadAll(keys: string[]) {

@@ -99,6 +99,12 @@ export const VIEWS: Record<ViewKey, { pos: [number, number, number]; target: [nu
 
 // ---- evening 2: gameplay numbers (every tunable lives here; each step adds its own section) ----
 export const PLAY = {
+  // Every car, parked or moving: real small-car size, so two pass each other in the lanes and clear the parked ones.
+  // The body is scaled to width x length and by `ky` in height; the wheels scale by `wheel` in height and length, so they stay round.
+  car: {
+    width: 1.6, ky: 1.2, wheel: 1.3,
+    length: { sedan: 4.0, 'hatchback-sports': 3.7, suv: 4.0, taxi: 3.9, van: 3.9, delivery: 4.6, truck: 4.4 } as Record<string, number>,
+  },
   char: {
     menHeight: 1.72, womenHeight: 1.60,           // metres; the packed models are 1.83 m (men) and 1.81 m (women)
     hair: 0x1c1612,
@@ -112,12 +118,38 @@ export const PLAY = {
     fade: 0.25,                                   // seconds to cross-fade for one-off play() calls (the player uses gait blending)
   },
   player: {
-    spawn: [-36, 0.6] as [number, number], spawnYaw: Math.PI / 2,   // on the main road, six metres west of the auto stand, facing east
+    // North of the eastbound traffic lane (cars reach z = -1.8), looking east down the street. The heading is a few degrees
+    // left of due east so the camera sits toward the road, clear of the shop awnings (due east pulls it in close).
+    spawn: [-30, -2.6] as [number, number], spawnYaw: 1.65,
     walk: 1.9, run: 4.3,                          // m/s (were 2.2 and 5.0: the clips' own stride speeds are 1.24 and 2.9, so those played at 1.8x and looked sped up)
     accel: 10,                                    // 1/s, how fast the velocity follows the input
     turn: 10,                                     // rad/s, cap on how fast the body turns to face the way it moves
     turnEase: 9,                                  // 1/s, the turn also eases (exponential) so direction changes are not snapped
     radius: 0.35, blob: 0.45,
+  },
+  // Traffic (Step 8). Lanes are `lane` m left of the centre line; junction turns start `nodeR` m from the junction centre.
+  traffic: {
+    mix: {
+      desktop: ['auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'taxi', 'taxi', 'taxi', 'hatchback-sports', 'van'] as const,
+      phone: ['auto', 'auto', 'auto', 'auto', 'auto', 'taxi', 'taxi', 'hatchback-sports'] as const,
+    },
+    lane: 1, nodeR: 5, mainWeight: 3,             // junction choices favour the main road and Juhu Road by this
+    uTurn: { back: 10, centre: 2, radius: 2.8 },  // the dead ends of the promenade
+    big: { len: 3.9, width: 1.6, wheelBase: 2.42 },   // the largest moving vehicle, for working out which turns cross
+    speed: { auto: 7, car: 8, left: 3.2, right: 4.2, uTurn: 2.5 },   // m/s
+    accel: 2.2, decel: 3, hardDecel: 9,           // m/s^2
+    look: 6, lookMax: 18, step: 0.35, side: 0.12, // m: path checked ahead (plus braking distance), sample spacing, side margin
+    gap: 0.9, playerGap: 1.4, stopLine: 0.8, askAt: 9,   // m: kept behind a vehicle / the player; where to wait; when to ask for a junction
+    reroute: 5, relocate: { after: 25, dist: 60 },       // s and m
+    hitHold: 1.5, startClear: 14,                 // s a bumped vehicle stops; m kept empty round the start on load
+    honk: { every: 4, spacing: 1.5, range: 45, gain: 0.12 },
+    // Where each car model's painted lamps are, in the model's own units (y from the ground, z from its middle):
+    // [x inner, x outer, y bottom, z at bottom, y top, z at top]. The glowing lamps lie on top of the paint.
+    lamps: {
+      taxi: { head: [0.28, 0.55, 0.7, 1.27, 0.8, 1.27], tail: [0.28, 0.55, 0.6, -1.33, 0.7, -1.33] },
+      'hatchback-sports': { head: [0.35, 0.55, 0.5, 1.33, 0.6, 1.33], tail: [0.43, 0.55, 0.8, -1.27, 0.89, -1.1] },
+      van: { head: [0.34, 0.55, 0.6, 1.28, 0.71, 1.28], tail: [0.28, 0.55, 0.6, -1.33, 0.7, -1.33] },
+    } as Record<string, { head: number[]; tail: number[] }>,
   },
   // Gait blend. Stride = metres the planted foot travels back per clip loop, MEASURED from the foot bone while it is on
   // the ground (walk 1.22 m/s over 1.333 s, run 2.94 m/s over 0.8 s, on the baked clips). runPhase: the run clip's left foot is forward at 0.375 of its loop.

@@ -34,6 +34,14 @@ export function updateAudio() {
 }
 export const hornPlaying = () => !!hornNodes;
 
+// Traffic horn: a short one-off, `gain` already lowered for distance. Separate from the player's horn.
+export function trafficHorn(kind: 'auto' | 'car', gain: number) {
+  const c = ctx; if (!c) return;
+  const now = c.currentTime, g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000;
+  g.gain.setValueAtTime(gain, now); g.gain.setTargetAtTime(0, now + 0.22, 0.02); g.connect(lp); lp.connect(master);
+  for (const f of HORNS[kind]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f * 0.94; o.connect(g); o.start(now); o.stop(now + 0.35); }
+}
+
 // Engine: sawtooth at 55 + 6 |v| Hz, gain 0.03, low-pass 600 Hz.
 export function engine(on: boolean, speed = 0) {
   const c = ctx; if (!c) return;

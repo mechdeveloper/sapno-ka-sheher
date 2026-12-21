@@ -79,7 +79,7 @@ export function getIn(a: ParkedAuto) {
 
 export function canGetOut() { return drive.active && Math.abs(drive.v) < D.exitSpeed; }
 
-export function getOut(world: THREE.Object3D) {
+export function getOut(world: THREE.Object3D, dyn?: Dyn[]) {
   if (!canGetOut()) return false;
   const a = parkedAutos[drive.index], c = player.char!, g = drive.group!;
   setParked(a, drive.x, drive.z, drive.yaw, true);
@@ -90,7 +90,7 @@ export function getOut(world: THREE.Object3D) {
   let px = drive.x + fz * 1.2, pz = drive.z - fx * 1.2;
   for (const [tx, tz] of tries) {
     const x = drive.x + tx * 1.2, z = drive.z + tz * 1.2;
-    hit.x = x; hit.z = z; resolveCircle(hit, PLAY.player.radius);
+    hit.x = x; hit.z = z; resolveCircle(hit, PLAY.player.radius, dyn);
     if (!hit.hit && inWalk(x, z)) { px = x; pz = z; break; }
   }
   world.add(c.root); c.root.rotation.set(0, 0, 0);

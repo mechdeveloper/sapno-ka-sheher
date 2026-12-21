@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { Batch, fit, models } from './assets';
-import { KERB, ROAD_TOP, TILE } from './config';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Batch, models } from './assets';
+import { KERB, ROAD_TOP, TILE, PLAY } from './config';
 import { rickshawStaticGeometry, rickshawMaterial, rickshawLampGeometry, rickshawLampMaterial } from './rickshaw';
 import { addBox, Collider } from './collide';
 
@@ -33,11 +34,28 @@ export let parkedLampMesh: THREE.InstancedMesh;   // head and tail lamps of the 
 // Kenney cars are modelled facing -z or +z; verified in a render (see Step 9 notes). Rotation to add so "facing" is right.
 const CAR_FRONT = 0;
 
+// A car model reshaped to its real size (PLAY.car). Registered as a model of its own; returns its key.
+export function carModel(kind: string) {
+  const key = CAR + kind + ':road';
+  if (models[key]) return key;
+  const m = models[CAR + kind], C = PLAY.car, kx = C.width / m.size.x, kz = C.length[kind] / m.size.z, c = new THREE.Vector3();
+  const geometry = mergeGeometries(m.parts!.map(p => {
+    const g = p.geometry.clone();
+    if (!/wheel-(front|back)-(left|right)/.test(p.name)) return g.scale(kx, C.ky, kz);
+    g.computeBoundingBox(); g.boundingBox!.getCenter(c);   // a road wheel: scaled about its own axle, which stays on its arch
+    return g.translate(-c.x, -c.y, -c.z).scale(kx, C.wheel, C.wheel).translate(c.x * kx, c.y * C.wheel, c.z * kz);
+  }), false)!;
+  geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+  const size = geometry.boundingBox!.getSize(new THREE.Vector3());
+  models[key] = { key, geometry, size };
+  return key;
+}
+
 export function buildVehicles(parent: THREE.Object3D) {
-  const cars = new Batch('cars'), ks = fit(CAR + 'sedan', 4.2, 'z');   // one scale for every car: the sedan is 4.2 m long
+  const cars = new Batch('cars');
   for (const [k, x, z, [dx, dz]] of CARS) {
-    cars.place(CAR + k, x, ROAD_TOP, z, Math.atan2(dx, dz) + CAR_FRONT, ks);
-    const s = models[CAR + k].size, w = s.x * ks, len = s.z * ks;   // width along local x, length along local z
+    const key = carModel(k), { x: w, z: len } = models[key].size;   // width along local x, length along local z
+    cars.place(key, x, ROAD_TOP, z, Math.atan2(dx, dz) + CAR_FRONT);
     if (dz !== 0) addBox(x, z, w, len); else addBox(x, z, len, w);
   }
   cars.build(parent);
