@@ -150,12 +150,16 @@ b = Part('body')
 b.box(-0.60, 0.60, 0.28, 0.34, -1.28, 0.80, INNER)                               # floor
 # side panels: low sill beside the driver, rising to the passenger tub, with an arch over the rear wheel
 arch = [(-0.70 + 0.30 * math.cos(a), 0.22 + 0.30 * math.sin(a)) for a in [math.radians(164.5 - i * 149 / 6) for i in range(7)]]
-side = [(0.78, 0.30), (0.78, 0.50), (0.14, 0.50), (-0.20, 0.97), (-1.30, 0.97), (-1.30, 0.30)] + arch
+#   The panels are closed from the front cowl back to the tail, from the skirt (y 0.22, below the floor) up to just under the driver
+#   seat line (0.80), rising to 0.97 at the passenger tub, with a cut-out for each rear wheel: nothing see-through below the seat line.
+side = [(0.80, 0.22), (0.80, 0.80), (0.20, 0.80), (-0.20, 0.97), (-1.30, 0.97), (-1.30, 0.22), (-0.99, 0.22)] + arch + [(-0.41, 0.22)]
+b.box(-0.60, 0.60, 0.21, 0.27, -1.28, 0.80, BODY)                                # belly pan under the floor: no daylight below the body
+b.box(-0.60, 0.60, 0.22, 0.56, 0.74, 0.80, BODY)                                 # toe board: closes the front of the driver footwell
 for s in (-1, 1):
     b.prism(side, s * 0.60, s * 0.64, BODY)
     b.box(s * 0.64, s * 0.65, 0.87, 0.91, -1.30, -0.22, HOOD)                    # yellow trim line
     b.box(s * 0.64, s * 0.648, 0.36, 0.40, -0.30, 0.76, HOOD)                    # sill stripe
-b.box(-0.64, 0.64, 0.30, 0.97, -1.30, -1.26, BODY)                               # rear panel
+b.box(-0.64, 0.64, 0.22, 0.97, -1.30, -1.26, BODY)                               # rear panel
 b.box(-0.64, 0.64, 0.87, 0.91, -1.31, -1.30, HOOD)                               # trim across the back
 b.box(-0.46, 0.46, 0.38, 0.82, -1.325, -1.30, BODY2)                             # engine cover
 for y in (0.66, 0.71, 0.76): b.box(-0.30, 0.30, y, y + 0.02, -1.332, -1.325, GREY)   # vent slats
@@ -179,7 +183,8 @@ for s in (-1, 1): b.box(s * 0.585, s * 0.62, 0.50, 1.56, -0.09, -0.05, INNER)   
 def slice_at(y, hw, zc, ze):
     arc = [(hw * t, y, ze + (zc - ze) * (1 - t * t)) for t in (-1, -0.72, -0.4, 0, 0.4, 0.72, 1)]
     return arc + [(hw, y, ze - 0.05), (-hw, y, ze - 0.05)]
-b.loft([slice_at(0.44, 0.20, 1.00, 0.80), slice_at(0.58, 0.40, 1.13, 0.80), slice_at(0.80, 0.55, 1.10, 0.80), slice_at(1.02, 0.59, 0.98, 0.78)],
+# front apron: solid from under the head lamp (0.89) down to 5 cm above the mudguard (its top is 0.485)
+b.loft([slice_at(0.54, 0.30, 1.04, 0.80), slice_at(0.64, 0.44, 1.11, 0.80), slice_at(0.80, 0.55, 1.10, 0.80), slice_at(1.02, 0.59, 0.98, 0.78)],
        BODY, ring=True, caps=True)
 b.box(-0.15, 0.15, 0.60, 0.70, 1.10, 1.15, PLATE)                                # front number plate
 for i in range(5): b.box(-0.115 + i * 0.05, -0.08 + i * 0.05, 0.62, 0.68, 1.15, 1.154, INK)
