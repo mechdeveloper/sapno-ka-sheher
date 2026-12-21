@@ -1,0 +1,46 @@
+# Sapno Ka Sheher: GDD v4 "Open City"
+
+Branch `v2-open-city`. Code in `src/v2`, page at `/v2/`. v1 (GDD v3) stays on `main` and at `/`, unchanged.
+
+## Vision
+A GTA-style open Mumbai in the browser, on laptop and phone. Stylised low-poly, good to look at, fun to walk and drive around. One connected map, no loading screens, no travel menu: Andheri streets, Juhu Road, Juhu beach.
+
+## 3-evening plan
+1. **World and look (evening 1):** Andheri street grid of 4 blocks, Juhu Road, Juhu beach, day / evening / night, free-orbit camera. No gameplay.
+2. **Walk and drive (evening 2):** third-person character, enter and drive an auto rickshaw, simple traffic and pedestrians, collisions.
+3. **Play (evening 3):** auto driver job (pick up, drop, fare), a chai stall, one Claude NPC (reusing the `sapno-gm` Worker).
+
+## Art direction
+- Warm Mumbai colours. Monsoon-friendly palette: colours must still read under grey sky, wet roads and fog.
+- Hindi and English signs: Devanagari on top, English below, font Baloo 2.
+- Low-poly, flat-shaded, soft lighting: soft shadows near the camera, ACES tone mapping, gentle bloom, fog for depth.
+- Day, evening and night presets. Night has lit windows, street lamps with light pools and glowing shop fronts.
+
+| Group | Colours |
+|---|---|
+| Walls | cream `#f2dfb8`, terracotta `#d98b6b`, mustard `#e3b04b`, dusty pink `#d9a0a8`, sea green `#7fb0a8`, faded blue `#8fa8c8`, mint `#b8d4b0`, off-white `#f4f1ea` |
+| Awnings and stalls | red `#d6452b`, marigold `#f2a541`, teal `#1e6f8c`, green `#0f6e56`, magenta `#c0398a`, maroon `#7a1f2b` |
+| Signs | gold `#FFC93C`, navy `#1B1F3B`, cream `#F4F1EA`, mint `#5DCAA5` |
+| Chawl | railing `#5a3a2a`, doors `#2f6f7a`, roof `#8a4a3a` |
+| Rickshaw | yellow `#f2c21a`, green `#2e8b3d`, canopy `#161616`, seat `#6a3a2a` |
+| Ground | road `#c8c0b4`, footpath `#b9ae9c`, earth `#8a8478`, dry grass `#9aa873` |
+| Beach | sand `#e6cf9a`, wet sand `#c9b07a`, foam `#ffffff`, palm `#4f8f4a` / `#8a6a4a` |
+| Light | lit window `#ffc27a`, lamp `#ffd27a`, shop glow `#ffd9a0`, dark glass `#2a3340` |
+
+## Assets and licence
+CC0 only: Kenney City Kit (Roads, Commercial, Suburban) and Kenney Car Kit; Quaternius characters later if needed. The rickshaw, chawls, stalls, palms and sign textures are made in code. Only the GLB models we use are kept in `public/assets/kenney/`, each pack with its licence file.
+
+## Tech
+Three.js 0.160, Vite, TypeScript. Instanced and merged meshes, shadows only near the camera, no real point lights (lamps are glowing meshes plus bloom). v2 imports no v1 module except `src/world/signs.ts`.
+
+## Performance budget (street view, night)
+| | Desktop 1440x900 | Phone 390x844 (performance mode) |
+|---|---|---|
+| draw calls | 150 or fewer | 130 or fewer |
+| triangles | 500k or fewer | 400k or fewer |
+| frame time | 16.7 ms | 20 ms |
+
+Performance mode: pixel ratio 1.5, bloom off, smaller shadow map.
+
+## Out of scope for evening 1
+Gameplay, multiplayer, Claude calls, audio, rain.
