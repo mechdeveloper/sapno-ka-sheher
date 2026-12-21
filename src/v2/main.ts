@@ -6,6 +6,7 @@ import { loadAll, MANIFEST, sizeTable } from './assets';
 import { buildRoads, buildGround } from './roads';
 import { buildBlocks } from './blocks';
 import { buildProps } from './props';
+import { buildVehicles } from './vehicles';
 import { buildGlow } from './glow';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
@@ -28,6 +29,7 @@ const ready = (async () => {
   buildGround(world); buildRoads(world);
   await buildBlocks(world);
   buildProps(world);
+  buildVehicles(world);
   buildGlow(world);   // last: every module has registered its pools and bulbs by now
   refreshShadows();
 })();
