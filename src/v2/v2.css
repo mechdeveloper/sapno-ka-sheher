@@ -1,0 +1,6 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e26; font-family: 'Baloo 2', Inter, sans-serif; }
+#v2-bar { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; z-index: 5; }
+#v2-bar button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: rgba(27,31,59,.8); color: #FFC93C; font: 800 16px 'Baloo 2', sans-serif; cursor: pointer; backdrop-filter: blur(6px); }
+#v2-bar button:active { transform: scale(.96); }
+#v2-loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #FFC93C; font: 800 22px 'Baloo 2', sans-serif; background: #0b0e26; z-index: 9; transition: opacity .4s; }
+#v2-loading.done { opacity: 0; pointer-events: none; }
