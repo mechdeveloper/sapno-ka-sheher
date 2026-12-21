@@ -36,3 +36,29 @@ export const PRESETS: Record<TimeKey, Preset> = {
     hemiSky: 0x6f80d0, hemiGround: 0x241a20, hemiI: 0.55, sun: 0x9fb2ff, sunI: 0.5, sunDir: [-40, 80, -30],
     exposure: 1.15, bloom: 0.7, windows: 1.4, lamps: 1.6, shopGlow: 1.2, signs: 1.25, sea: 0x0f1c3a, sunDisc: false, stars: true },
 };
+
+// ---- layout (Step 6). World x = (i-4)*TILE, z = (j-4)*TILE; N = -z, E = +x. ----
+export const cellX = (i: number) => (i - 4) * TILE;
+export const cellZ = (j: number) => (j - 4) * TILE;
+// Measured: the Kenney road kit is flat (tiles 0.02 high, x12 = 0.24). Asphalt runs to about 0.4 of the tile
+// (4.8 m from the centre line); the outer ~1.2 m of each tile is a painted footpath strip at the same height.
+export const ROAD_HALF = TILE / 2;
+export const KERB = 4.8;
+export const ROAD_TOP = 0.24;
+export const CURB_Y = 0.24;   // top of block slabs (flush with the road tiles)
+
+// Base rotation (radians about Y) per tile shape. Unrotated tiles: straight and crossing run E-W;
+// T-junction is closed on N; bend joins W and S; end is open to E. +90 degrees turns E->N->W->S.
+// Directions: N=0 E=1 S=2 W=3 (N is -z).
+export const ROT = {
+  straight: { EW: 0, NS: Math.PI / 2 },
+  crossing: { EW: 0, NS: Math.PI / 2 },
+  tMissing: { N: 0, W: Math.PI / 2, S: Math.PI, E: Math.PI * 1.5 },
+  bend: { WS: 0, SE: Math.PI / 2, EN: Math.PI, NW: Math.PI * 1.5 },
+  endOpen: { E: 0, N: Math.PI / 2, W: Math.PI, S: Math.PI * 1.5 },
+};
+export const BLOCKS = [
+  { id: 'A', cx: -24, cz: -24 }, { id: 'B', cx: 24, cz: -24 },
+  { id: 'C', cx: -24, cz: 24 }, { id: 'D', cx: 24, cz: 24 },
+];
+export const BLOCK_SIZE = 36;
