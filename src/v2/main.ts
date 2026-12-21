@@ -1,16 +1,19 @@
 import * as THREE from 'three';
 import { renderer, scene, camera, controls, updateControls, mountCanvas, render, onResize, perfMode } from './renderer';
 import { mountUI } from './ui';
-import { TIME_KEYS, TIME_LABEL, TimeKey } from './config';
+import { TIME_KEYS, TIME_LABEL, TimeKey, VIEWS, ViewKey } from './config';
 import { loadAll, MANIFEST, sizeTable } from './assets';
 import { buildRoads, buildGround } from './roads';
+import { buildBlocks } from './blocks';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
 const q = new URLSearchParams(location.search);
 const TEST = q.get('test') === '1';
 
 mountCanvas(); onResize();
-camera.position.set(30, 14, 34); controls.target.set(0, 3, 0);
+let view: ViewKey = (q.get('view') === 'beach' ? 'beach' : 'street');
+function setView(k: ViewKey) { view = k; const v = VIEWS[k]; camera.position.set(...v.pos); controls.target.set(...v.target); controls.update(); return v.label; }
+setView(view);
 const startTime = (TIME_KEYS.includes(q.get('time') as TimeKey) ? q.get('time') : 'day') as TimeKey;
 setTime(startTime);
 
@@ -21,9 +24,10 @@ const ready = (async () => {
   await loadAll(MANIFEST);
   if (TEST) console.log('MODEL SIZES ' + JSON.stringify(sizeTable()));
   buildGround(world); buildRoads(world);
+  await buildBlocks(world);
   refreshShadows();
 })();
-const ui = mountUI({ onTime: cycleTime, onView: () => 'Street' }, TIME_LABEL[startTime], 'Street');
+const ui = mountUI({ onTime: cycleTime, onView: () => setView(view === 'street' ? 'beach' : 'street') }, TIME_LABEL[startTime], VIEWS[view].label);
 ready.then(() => ui.hideLoading());
 
 const frames: number[] = []; let last = performance.now();
@@ -35,7 +39,7 @@ renderer.setAnimationLoop(() => {
 if (TEST) {
   (window as any).v2 = {
     ready,
-    setTime: (k: TimeKey) => { setTime(k); ui.setTimeLabel(TIME_LABEL[k]); }, getTime, setView() {},
+    setTime: (k: TimeKey) => { setTime(k); ui.setTimeLabel(TIME_LABEL[k]); }, getTime, setView: (k: ViewKey) => ui.setViewLabel(setView(k)),
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, avgFrameMs: frames.reduce((a, b) => a + b, 0) / Math.max(1, frames.length), perfMode }),
   };
 }

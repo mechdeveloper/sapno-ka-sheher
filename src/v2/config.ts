@@ -62,3 +62,37 @@ export const BLOCKS = [
   { id: 'C', cx: -24, cz: 24 }, { id: 'D', cx: 24, cz: 24 },
 ];
 export const BLOCK_SIZE = 36;
+
+// ---- shops (Step 7). hi = Devanagari (drawn large on top), en = English (below) ----
+export interface Shop { en: string; hi: string; bg: string; fg: string; }
+export const SHOPS: Shop[] = [
+  { en: 'Raju Chai Centre', hi: 'राजू चाय', bg: '#7a1f2b', fg: '#FFC93C' },
+  { en: 'Shree Vada Pav', hi: 'श्री वडा पाव', bg: '#F2A541', fg: '#1B1F3B' },
+  { en: 'Laxmi Kirana', hi: 'लक्ष्मी किराना', bg: '#1E6F8C', fg: '#F4F1EA' },
+  { en: 'Mobile Repair', hi: 'मोबाइल रिपेयर', bg: '#2b2b2b', fg: '#5DCAA5' },
+  { en: 'Bombay Tailors', hi: 'बॉम्बे टेलर्स', bg: '#5a3a7a', fg: '#F4F1EA' },
+  { en: 'Sai Medical', hi: 'साई मेडिकल', bg: '#0f6e56', fg: '#F4F1EA' },
+  { en: 'Irani Cafe', hi: 'ईरानी कैफ़े', bg: '#3b2a1f', fg: '#FFC93C' },
+  { en: 'Film Studio Gate', hi: 'फ़िल्म स्टूडियो', bg: '#1B1F3B', fg: '#ff7ab0' },
+  { en: 'Anand Sweets', hi: 'आनंद स्वीट्स', bg: '#c0398a', fg: '#F4F1EA' },
+  { en: 'Gupta Paan', hi: 'गुप्ता पान', bg: '#0f6e56', fg: '#FFC93C' },
+  { en: 'Maharaja Saree', hi: 'महाराजा साड़ी', bg: '#7a1f2b', fg: '#F4F1EA' },
+  { en: 'Udupi Lunch Home', hi: 'उडुपी लंच होम', bg: '#F4F1EA', fg: '#7a1f2b' },
+  { en: 'Star Xerox', hi: 'स्टार ज़ेरॉक्स', bg: '#1B1F3B', fg: '#5DCAA5' },
+  { en: 'Ganesh Hardware', hi: 'गणेश हार्डवेयर', bg: '#F2A541', fg: '#1B1F3B' },
+  { en: 'New Bombay Bakery', hi: 'न्यू बॉम्बे बेकरी', bg: '#3b2a1f', fg: '#FFC93C' },
+  { en: 'Pooja Flowers', hi: 'पूजा फूल भंडार', bg: '#1E6F8C', fg: '#F4F1EA' },
+];
+export const FILM_STUDIO = 7;
+
+export function rng(seed: number) { // mulberry32, fixed seed so the city is identical on every load
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---- camera views (tuned by eye; Step 10 re-tunes) ----
+export type ViewKey = 'street' | 'beach';
+export const VIEWS: Record<ViewKey, { pos: [number, number, number]; target: [number, number, number]; label: string }> = {
+  street: { pos: [-30, 7, 2.5], target: [10, 3, 0], label: 'Street' },
+  beach: { pos: [-170, 6, 40], target: [-225, 3, 15], label: 'Beach' },
+};
