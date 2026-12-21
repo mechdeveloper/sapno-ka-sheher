@@ -14,17 +14,25 @@ let stickOwner = '', lookOwner = '', ox = 0, oy = 0, sx = 0, sy = 0, mag = 0, lx
 let base: HTMLElement, knob: HTMLElement, act: HTMLButtonElement, actHandler: (() => void) | null = null;
 // driving buttons (touch): held state of each, written into `input` by updateHud
 const dk = { left: false, right: false, gas: false, brake: false, horn: false };
+let runBadge: HTMLElement, card: HTMLElement, help: HTMLElement, helpOn = false, helpTimer = 0, cardTimer = 0, helpMode: 'foot' | 'car' = 'foot';
 let driveUI = false, outBtn: HTMLButtonElement, hint: HTMLElement, outHandler: (() => void) | null = null;
 
 export function mountHud() {
   document.body.insertAdjacentHTML('beforeend',
     `<div id="v2-stick"><div id="v2-knob"></div></div><button id="v2-act" type="button" hidden></button>
      <div id="v2-hint" hidden></div>
+     <div id="v2-run" hidden>RUN</div>
+     <div id="v2-card" hidden></div>
+     <div id="v2-helpwrap"><div id="v2-help"></div><button id="v2-helpbtn" type="button" aria-label="Controls">?</button></div>
      <div id="v2-drive">
        <button class="dv" id="dv-left" data-k="left" type="button">◀</button><button class="dv" id="dv-right" data-k="right" type="button">▶</button>
        <button class="dv" id="dv-brake" data-k="brake" type="button">Brake</button><button class="dv" id="dv-gas" data-k="gas" type="button">Gas</button>
        <button class="dv" id="dv-horn" data-k="horn" type="button">Horn</button><button class="dv" id="dv-out" type="button">Out</button>
      </div>`);
+  runBadge = document.getElementById('v2-run')!; card = document.getElementById('v2-card')!;
+  help = document.getElementById('v2-help')!; renderHelp();
+  const hb = document.getElementById('v2-helpbtn') as HTMLButtonElement; hb.tabIndex = -1;   // never keep keyboard focus: Space is the brake
+  hb.addEventListener('click', () => { hb.blur(); if (helpOn) hideHelp(); else showHelp(); });
   hint = document.getElementById('v2-hint')!; outBtn = document.getElementById('dv-out') as HTMLButtonElement;
   for (const b of document.querySelectorAll<HTMLButtonElement>('#v2-drive .dv[data-k]')) holdButton(b, b.dataset.k as keyof typeof dk);
   const out = (e: Event) => { e.preventDefault(); e.stopPropagation(); outHandler?.(); };
@@ -74,7 +82,42 @@ function holdButton(b: HTMLButtonElement, key: keyof typeof dk) {
 }
 function releaseDrive() { for (const k of Object.keys(dk) as (keyof typeof dk)[]) dk[k] = false; document.querySelectorAll('#v2-drive .dv.down').forEach((b) => b.classList.remove('down')); }
 
-function enableTouchUI() { touchUI = true; document.body.classList.add('touch'); }
+function enableTouchUI() { touchUI = true; document.body.classList.add('touch'); tryStartCard(); }
+
+// ---- first-time help: desktop controls panel (bottom-left, "?" brings it back), phone hint cards, RUN badge ----
+const HELP: Record<'foot' | 'car', string> = {
+  foot: 'On foot<br><b>W A S D</b> or arrows: move<br><b>Shift</b> or double-tap <b>W</b>: run<br><b>Drag mouse</b>: look<br><b>E</b>: get in (near an auto)<br><b>C</b>: camera',
+  car: 'In the auto<br><b>W</b>: gas<br><b>S</b>: brake, then reverse<br><b>A D</b>: steer<br><b>Space</b>: brake<br><b>H</b>: horn<br><b>E</b>: get out',
+};
+function renderHelp() { help.innerHTML = HELP[helpMode]; help.classList.toggle('on', helpOn); }
+function showHelp() { helpOn = true; renderHelp(); clearTimeout(helpTimer); helpTimer = window.setTimeout(hideHelp, 8000); }
+function hideHelp() { helpOn = false; clearTimeout(helpTimer); help.classList.remove('on'); }
+// call once the game is playable: the panel shows for 8 s
+export function startHelp() { showHelp(); }
+// switches the panel's content when getting in or out of the auto; the first time in each mode it is shown again for 8 s
+const helpSeen = { foot: true, car: false };
+export function setHelpMode(m: 'foot' | 'car') {
+  if (m === helpMode) return;
+  helpMode = m; renderHelp();
+  if (!helpSeen[m]) { helpSeen[m] = true; showHelp(); }
+}
+export function setRunBadge(on: boolean) { if (runBadge && runBadge.hidden === on) runBadge.hidden = !on; }
+
+// phone hint cards (touch UI only): a short card at the top centre, never on top of the controls
+export function showCard(text: string, ms: number) {
+  if (!card || !touchUI) return;
+  card.textContent = text; card.hidden = false; card.classList.add('on'); clearTimeout(cardTimer);
+  cardTimer = window.setTimeout(() => { card.classList.remove('on'); cardTimer = window.setTimeout(() => { card.hidden = true; }, 400); }, ms);
+}
+let gameIsReady = false, startCardDone = false;
+function tryStartCard() {
+  if (!gameIsReady || !touchUI || startCardDone) return;
+  const force = new URLSearchParams(location.search).get('hints') === '1';
+  startCardDone = true;
+  try { if (!force && sessionStorage.getItem('v2.startCard')) return; sessionStorage.setItem('v2.startCard', '1'); } catch { /* storage blocked: show it */ }
+  showCard('Left thumb: move, push further to run. Right thumb: look around. Walk to an auto to drive.', 6000);
+}
+export function gameReady() { gameIsReady = true; tryStartCard(); }
 
 function contactDown(id: string, x: number, y: number) {
   if (!touchUI) enableTouchUI();

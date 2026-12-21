@@ -14,7 +14,7 @@ import { buildColliderDebug, colliderCount, groundY } from './collide';
 import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { input, updateInput, takeEdge, pushEdge, holdKeys, takeLook } from './input';
-import { mountHud, updateHud, setHudMode, setDriveUI, setOutEnabled, setHint, setActionButton } from './hud';
+import { mountHud, updateHud, setHudMode, setDriveUI, setOutEnabled, setHint, setActionButton, startHelp, setHelpMode, setRunBadge, showCard, gameReady, touchEnabled } from './hud';
 import { initAudio, updateAudio, audioState } from './audio';
 import { drive, initDrive, findNearAuto, getIn, getOut, canGetOut, updateDrive, applySeatPose, chaseParams } from './drive';
 import { parkedAutos } from './vehicles';
@@ -78,15 +78,15 @@ const ui = mountUI({ onTime: cycleTime, onView: () => setView(view === 'street' 
   TIME_LABEL[startTime], VIEWS[view].label, CAM_LABEL[mode]);
 setOrbitEnabled(mode === 'debug'); ui.showViewButton(mode === 'debug');
 mountHud(); setHudMode(mode === 'play');
-ready.then(() => ui.hideLoading());
+ready.then(() => { ui.hideLoading(); startHelp(); gameReady(); });
 
 // E / the "Get in" button: get into the nearest parked auto, or out of the one we drive (only when it is nearly stopped)
 function toggleAuto() {
   if (mode !== 'play') return;
-  if (drive.active) { if (getOut(world)) setDriveUI(false); return; }
-  const a = findNearAuto(); if (a) { getIn(a); setDriveUI(true, () => pushEdge('interact')); }
+  if (drive.active) { if (getOut(world)) { setDriveUI(false); setHelpMode('foot'); } return; }
+  const a = findNearAuto(); if (a) { getIn(a); setDriveUI(true, () => pushEdge('interact')); setHelpMode('car'); }
 }
-let promptKey = '';
+let promptKey = '', nearCardShown = false;
 function updatePrompt() {
   let key = '';
   if (mode !== 'play') key = 'none';
@@ -95,7 +95,7 @@ function updatePrompt() {
   if (key === promptKey) return;
   promptKey = key;
   if (key === 'none') { setHint(null); setActionButton(null); }
-  else if (key === 'in') { setHint('E  Get in'); setActionButton('Get in', () => pushEdge('interact')); }
+  else if (key === 'in') { setHint('E  Get in'); setActionButton('Get in', () => pushEdge('interact')); if (!nearCardShown && touchEnabled()) { nearCardShown = true; showCard('Tap Get in to drive', 4000); } }
   else { setHint('E  Get out', key === 'out-dim'); setOutEnabled(key === 'out'); }
 }
 
@@ -120,6 +120,7 @@ function frame() {
       focus.set(player.x, 0, player.z); updateLighting(focus);
     } else { updateControls(); updateLighting(); }
     updatePrompt(); updateAudio();
+    setRunBadge(mode === 'play' && player.onFoot && input.run && player.speed > 2.6);
   } else { updateControls(); updateLighting(); }
   updateJuhu(now / 1000); render();
 }

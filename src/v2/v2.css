@@ -37,3 +37,16 @@ body.touch.driving #v2-stick, body.touch.driving #v2-act { display: none !import
 #dv-brake { width: 72px; height: 72px; border-radius: 50%; right: calc(16px + 88px + 12px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); background: rgba(190,70,60,.8); color: #fff; font-size: 17px; }
 #dv-horn { width: 60px; height: 60px; border-radius: 50%; right: calc(16px + 14px + env(safe-area-inset-right)); bottom: calc(36px + 88px + 12px + env(safe-area-inset-bottom)); font-size: 15px; }
 #dv-out { width: 60px; height: 60px; border-radius: 50%; right: calc(16px + 88px + 12px + 6px + env(safe-area-inset-right)); bottom: calc(36px + 72px + 12px + env(safe-area-inset-bottom)); font-size: 15px; }
+
+/* help: desktop controls panel (bottom-left) with a round ? button, RUN badge, phone hint card */
+#v2-helpwrap { display: none; }
+body:not(.touch).mode-play #v2-helpwrap { display: block; }
+#v2-helpbtn { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: rgba(27,31,59,.8); color: #FFC93C; font: 800 20px 'Baloo 2', sans-serif; cursor: pointer; backdrop-filter: blur(6px); }
+#v2-helpbtn:active { transform: scale(.94); }
+#v2-help { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 48px); z-index: 5; max-width: 300px; padding: 10px 16px; border-radius: 12px; background: rgba(27,31,59,.72); color: #fff; font: 600 15px/1.5 'Baloo 2', sans-serif; backdrop-filter: blur(6px); pointer-events: none; opacity: 0; transition: opacity .6s; }
+#v2-help b { color: #FFC93C; font-weight: 800; }
+#v2-help.on { opacity: 1; }
+#v2-run { position: fixed; left: 50%; bottom: calc(max(28px, env(safe-area-inset-bottom)) + 52px); transform: translateX(-50%); z-index: 5; padding: 2px 14px; border-radius: 10px; background: rgba(27,31,59,.8); color: #FFC93C; font: 800 15px 'Baloo 2', sans-serif; letter-spacing: .12em; pointer-events: none; }
+body.touch #v2-run { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 56px); }
+#v2-card { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%); z-index: 6; width: min(86vw, 340px); box-sizing: border-box; padding: 10px 14px; border-radius: 14px; background: rgba(27,31,59,.88); color: #fff; font: 600 16px/1.35 'Baloo 2', sans-serif; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
+#v2-card.on { opacity: 1; }

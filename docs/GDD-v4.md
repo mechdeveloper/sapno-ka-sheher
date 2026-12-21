@@ -47,14 +47,24 @@ Performance mode: pixel ratio 1.5, bloom off, smaller shadow map.
 | Control | Laptop | Phone |
 |---|---|---|
 | Move | WASD / arrows | left virtual joystick (full push = run) |
-| Run | Shift | stick pushed past 0.85 |
+| Run | Shift, or double-tap W within 300 ms (ends when you stop) | stick pushed past 0.85 |
 | Look | mouse drag | drag on the right half |
 | Get in / out | E | contextual button |
 | Gas, brake, steer | W S A D, Space brakes | Gas, Brake, left and right buttons |
 | Horn | H | Horn button |
 | Debug camera | C | Cam button |
 
-Numbers: walk 2.2 m/s, run 5.0 m/s; auto top speed about 14 m/s, brake 16 m/s2, reverse limit 4 m/s, 45% of top speed on sand. Follow camera 5.5 m on foot, chase camera 7.5 m driving. Traffic 12 vehicles (8 in performance mode), pedestrians 28 (14 in performance mode). Moving things use blob shadows; real shadows stay for the static city. Custom kinematic driving physics (no physics library): the world is flat and all colliders are 2D boxes and circles.
+Numbers: walk 1.9 m/s, run 4.3 m/s (the clips' own stride speeds are 1.22 and 2.94 m/s, so faster speeds looked sped up); auto top speed about 14 m/s, brake 16 m/s2, reverse limit 4 m/s, 45% of top speed on sand. Follow camera 5.5 m on foot, chase camera 7.5 m driving. Traffic 12 vehicles (8 in performance mode), pedestrians 28 (14 in performance mode). Moving things use blob shadows; real shadows stay for the static city. Custom kinematic driving physics (no physics library): the world is flat and all colliders are 2D boxes and circles.
+
+First-time help: on laptops a controls panel (bottom-left, content switches between on foot and in the auto, fades after 8 s, round "?" brings it back) and a RUN badge; on phones a 6 s hint card on first load and a "Tap Get in to drive" card the first time the player is near an auto.
+
+### Evening 2 status: Steps 0 to 6 done, 7 to 11 open
+Done: Quaternius characters (leg IK baked in Blender from the packs' `.blend` files, see `public/assets/quaternius/README.md`), collisions, walking and the follow camera, phone controls, getting in and driving the auto with sound, first-time help. Open: Step 7 (place label and minimap), Step 8 (traffic), Step 9 (pedestrians), Step 10 (performance pass), Step 11 (final screenshots).
+
+Next-session tasks, in addition to Steps 7 to 11:
+1. **Redesign the auto rickshaw** so it looks like a real Mumbai auto from every angle, especially from behind (today the back is a flat black panel). Consider modelling it in Blender and exporting a GLB with separate wheels and body.
+2. **Chase camera vs shop awnings and signs:** driving along the kerb (for example pulling out of the auto stand) puts the camera right above the awnings and signs, which fill part of the screen. Make the camera avoid them (lift, lean toward the road centre, or treat them as camera-only obstacles).
+3. **Stop the auto driving into the open shop rooms:** only the counters are solid, so the auto can enter a shopfront room by 0.5 to 1.5 m. Give the rooms (or the building line) a collider for vehicles.
 
 ## Out of scope for evening 2
 Multiplayer, Claude calls, rain, the driving job.
