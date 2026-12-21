@@ -20,5 +20,5 @@ export function buildBackdrop(parent: THREE.Object3D) {
   const base = kitMaterial('city-commercial');
   const mat = new THREE.MeshStandardMaterial({ map: base.map, roughness: 0.9, emissive: 0xffb060, emissiveMap: base.map, emissiveIntensity: 0 });
   b.build(parent, mat);
-  onTimeChange((p: Preset) => { mat.emissiveIntensity = p.windows * 0.15; });
+  onTimeChange((p: Preset) => { mat.emissiveIntensity = p.windows * 0.04; });
 }
