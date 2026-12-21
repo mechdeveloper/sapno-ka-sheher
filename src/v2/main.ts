@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { renderer, scene, camera, controls, updateControls, mountCanvas, render, onResize, perfMode } from './renderer';
+import { renderer, scene, camera, controls, updateControls, setOrbitEnabled, mountCanvas, render, onResize, perfMode } from './renderer';
 import { mountUI } from './ui';
-import { TIME_KEYS, TIME_LABEL, TimeKey, VIEWS, ViewKey } from './config';
+import { TIME_KEYS, TIME_LABEL, TimeKey, VIEWS, ViewKey, PLAY, placeAt } from './config';
 import { loadAll, MANIFEST, sizeTable } from './assets';
 import { buildRoads, buildGround } from './roads';
 import { buildBlocks } from './blocks';
@@ -10,9 +10,12 @@ import { buildVehicles } from './vehicles';
 import { buildJuhu, updateJuhu } from './juhu';
 import { buildBackdrop } from './backdrop';
 import { buildGlow } from './glow';
-import { buildColliderDebug, colliderCount } from './collide';
+import { buildColliderDebug, colliderCount, groundY } from './collide';
 import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
+import { input, updateInput, takeEdge, pushEdge, holdKeys, takeLook } from './input';
+import { player, createPlayer, updatePlayer } from './player';
+import { cam, updateFollowCam, resetFollowCam } from './followCam';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
 const q = new URLSearchParams(location.search);
@@ -34,6 +37,20 @@ setTime(startTime);
 const world = new THREE.Group(); scene.add(world);
 const camParam = q.get('cam'); // test only: cam=x,y,z,tx,ty,tz
 if (TEST && camParam) { const v = camParam.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); controls.target.set(v[3], v[4], v[5]); }
+
+// ---- camera mode: play (follow camera) or debug (the Evening 1 orbit camera and its two views) ----
+type Mode = 'play' | 'debug';
+let mode: Mode = (q.has('view') || q.has('cam') || q.has('debug')) ? 'debug' : 'play';
+const CAM_LABEL: Record<Mode, string> = { play: 'Play', debug: 'Debug' };
+const focus = new THREE.Vector3();
+function setMode(m: Mode) {
+  mode = m; setOrbitEnabled(m === 'debug'); takeLook();
+  if (m === 'debug') { controls.target.set(player.x, 1, player.z); controls.update(); }
+  else resetFollowCam(player.x, player.y, player.z, PLAY.cam.foot);
+  ui.setCamLabel(CAM_LABEL[m]); ui.showViewButton(m === 'debug');
+  return CAM_LABEL[m];
+}
+
 const ready = (async () => {
   await Promise.all([loadAll(MANIFEST), loadCharacters()]);
   if (TEST) console.log('MODEL SIZES ' + JSON.stringify(sizeTable()));
@@ -42,25 +59,50 @@ const ready = (async () => {
   buildProps(world);
   buildVehicles(world);
   buildJuhu(world); buildBackdrop(world);
-  if (TEST && q.get('chars') === '1') buildCharacterLineup(world, -30, -3.8);   // test only: 10 characters in a row
   buildBlobs(world);
+  createPlayer(world);
+  if (TEST && q.get('chars') === '1') buildCharacterLineup(world, -30, -3.8);   // test only: 10 characters in a row
   if (TEST && q.get('debug') === 'colliders') buildColliderDebug(world);
   buildGlow(world);   // last: every module has registered its pools and bulbs by now
   refreshShadows();
+  resetFollowCam(player.x, player.y, player.z, PLAY.cam.foot);
 })();
-const ui = mountUI({ onTime: cycleTime, onView: () => setView(view === 'street' ? 'beach' : 'street') }, TIME_LABEL[startTime], VIEWS[view].label);
+const ui = mountUI({ onTime: cycleTime, onView: () => setView(view === 'street' ? 'beach' : 'street'), onCam: () => setMode(mode === 'play' ? 'debug' : 'play') },
+  TIME_LABEL[startTime], VIEWS[view].label, CAM_LABEL[mode]);
+setOrbitEnabled(mode === 'debug'); ui.showViewButton(mode === 'debug');
 ready.then(() => ui.hideLoading());
 
+let loaded = false; ready.then(() => { loaded = true; });
 const frames: number[] = []; let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); frames.push(now - last); last = now; if (frames.length > 120) frames.shift();
-  updateCharacterTest(dt); updateControls(); updateLighting(); updateJuhu(now / 1000); render();
+  if (loaded) {
+    updateInput();
+    if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
+    updatePlayer(dt, cam.yaw, mode === 'play');
+    updateCharacterTest(dt);
+    if (mode === 'play') { updateFollowCam(dt, player.x, player.y, player.z, PLAY.cam.foot); focus.set(player.x, 0, player.z); updateLighting(focus); }
+    else { updateControls(); updateLighting(); }
+  } else { updateControls(); updateLighting(); }
+  updateJuhu(now / 1000); render();
 });
 
 if (TEST) {
   (window as any).v2 = {
     ready, colliders: colliderCount,
     setTime: (k: TimeKey) => { setTime(k); ui.setTimeLabel(TIME_LABEL[k]); }, getTime, setView: (k: ViewKey) => ui.setViewLabel(setView(k)),
+    setCam: (m: Mode) => { ui.setCamLabel(setMode(m)); },
+    // the same input layer as the real keyboard: hold key codes for ms milliseconds
+    keys: (codes: string[], ms: number) => holdKeys(codes, ms),
+    interact: () => pushEdge('interact'),   // same as pressing E
+    tp: (x: number, z: number, yaw?: number) => {   // debug only: put the player somewhere for screenshots
+      player.x = x; player.z = z; player.vx = player.vz = 0; player.y = groundY(x, z);
+      if (yaw !== undefined) { player.yaw = yaw; cam.yaw = yaw; }
+      resetFollowCam(player.x, player.y, player.z, PLAY.cam.foot);
+    },
+    camYaw: (y: number) => { cam.yaw = y; },
+    state: () => ({ mode, onFoot: player.onFoot, pos: { x: +player.x.toFixed(2), z: +player.z.toFixed(2) }, yaw: +player.yaw.toFixed(2), speed: +player.speed.toFixed(2),
+      place: placeAt(player.x).en, camYaw: +cam.yaw.toFixed(2), camDist: +cam.curDist.toFixed(2), camPos: camera.position.toArray().map(v => +v.toFixed(2)), peds: 0, traffic: 0 }),
     // draw calls and triangles of ONE scene render (the composer's post passes would hide them); shadow map not redrawn
     info: () => {
       renderer.info.reset(); renderer.render(scene, camera);

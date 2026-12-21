@@ -29,6 +29,8 @@ controls.screenSpacePanning = false;
 controls.minDistance = 4; controls.maxDistance = 260; controls.maxPolarAngle = 1.5;
 const TMIN = new THREE.Vector3(-240, 0, -70), TMAX = new THREE.Vector3(70, 30, 70);
 export function updateControls() { controls.update(); controls.target.clamp(TMIN, TMAX); }
+// the orbit camera is the debug view; in play the follow camera drives the camera
+export function setOrbitEnabled(on: boolean) { controls.enabled = on; }
 
 export let composer: EffectComposer | null = null;
 export let bloom: UnrealBloomPass | null = null;

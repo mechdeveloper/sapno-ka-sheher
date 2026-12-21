@@ -111,4 +111,28 @@ export const PLAY = {
     menKurtaShare: 0.4, womenSariShare: 0.6, womenKurtaShare: 0.4,
     fade: 0.15,                                   // seconds to cross-fade between idle, walk and run
   },
+  player: {
+    spawn: [-36, 0.6] as [number, number], spawnYaw: Math.PI / 2,   // on the main road, six metres west of the auto stand, facing east
+    walk: 2.2, run: 5.0,                          // m/s
+    accel: 10,                                    // 1/s, how fast the velocity follows the input
+    turn: 12,                                     // rad/s, how fast the body turns to face the way it moves
+    radius: 0.35, blob: 0.45,
+    runSwitch: 3.4, walkSwitch: 3.0,              // speed above which the run clip plays, and below which it goes back to walking
+    walkRef: 1.7, runRef: 4.2,                    // m/s the walk and run clips cover at timeScale 1 (feet do not slide)
+  },
+  cam: {
+    foot: { dist: 5.5, distPortrait: 6.5, pitch: 0.30, pivotH: 1.45, fov: 50, fovPortrait: 62 },
+    pitchMin: -0.15, pitchMax: 1.1,
+    mouseSens: 0.005, touchSens: 0.006,           // rad per pixel
+    follow: 12,                                   // 1/s, how fast the pivot follows the target
+    wallPad: 0.3, minDist: 1.2, easeOut: 4,       // m: stay this far from walls, never closer than minDist, ease back out at 4 m/s
+  },
 };
+
+// the name shown for where you are (x decides); the HUD adds hysteresis
+export const PLACES = [
+  { maxX: -135, en: 'Juhu Beach', hi: 'जुहू बीच' },
+  { maxX: -47, en: 'Juhu Road', hi: 'जुहू रोड' },
+  { maxX: Infinity, en: 'Andheri West', hi: 'अंधेरी वेस्ट' },
+];
+export const placeAt = (x: number) => PLACES.find(p => x <= p.maxX)!;

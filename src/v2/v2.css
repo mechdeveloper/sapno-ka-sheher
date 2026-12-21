@@ -4,3 +4,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e26; fon
 #v2-bar button:active { transform: scale(.96); }
 #v2-loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #FFC93C; font: 800 22px 'Baloo 2', sans-serif; background: #0b0e26; z-index: 9; transition: opacity .4s; }
 #v2-loading.done { opacity: 0; pointer-events: none; }
+@media (max-width: 500px), (max-height: 500px) { #v2-bar { gap: 6px; } #v2-bar button { padding: 0 10px; font-size: 14px; min-height: 40px; } }

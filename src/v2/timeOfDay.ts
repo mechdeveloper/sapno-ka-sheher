@@ -38,9 +38,10 @@ export function cycleTime(): string {
 
 // Shadows only near the camera: re-render the shadow map only when the snapped target moves.
 let lastKey = '';
-export function updateLighting() {
+// focus: what the shadow map is centred on (the player or the auto in play, the orbit target in debug)
+export function updateLighting(focus: THREE.Vector3 = controls.target) {
   updateSky();
-  const t = controls.target, x = Math.round(t.x / 4) * 4, z = Math.round(t.z / 4) * 4, key = x + ',' + z;
+  const g = perfMode ? 8 : 4, x = Math.round(focus.x / g) * g, z = Math.round(focus.z / g) * g, key = x + ',' + z;
   if (key !== lastKey) {
     lastKey = key;
     sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld();
