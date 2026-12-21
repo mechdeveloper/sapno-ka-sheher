@@ -14,6 +14,7 @@ import { buildColliderDebug, colliderCount, groundY } from './collide';
 import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { input, updateInput, takeEdge, pushEdge, holdKeys, takeLook } from './input';
+import { mountHud, updateHud, setHudMode } from './hud';
 import { player, createPlayer, updatePlayer } from './player';
 import { cam, updateFollowCam, resetFollowCam } from './followCam';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
@@ -47,7 +48,7 @@ function setMode(m: Mode) {
   mode = m; setOrbitEnabled(m === 'debug'); takeLook();
   if (m === 'debug') { controls.target.set(player.x, 1, player.z); controls.update(); }
   else resetFollowCam(player.x, player.y, player.z, PLAY.cam.foot);
-  ui.setCamLabel(CAM_LABEL[m]); ui.showViewButton(m === 'debug');
+  ui.setCamLabel(CAM_LABEL[m]); ui.showViewButton(m === 'debug'); setHudMode(m === 'play');
   return CAM_LABEL[m];
 }
 
@@ -70,6 +71,7 @@ const ready = (async () => {
 const ui = mountUI({ onTime: cycleTime, onView: () => setView(view === 'street' ? 'beach' : 'street'), onCam: () => setMode(mode === 'play' ? 'debug' : 'play') },
   TIME_LABEL[startTime], VIEWS[view].label, CAM_LABEL[mode]);
 setOrbitEnabled(mode === 'debug'); ui.showViewButton(mode === 'debug');
+mountHud(); setHudMode(mode === 'play');
 ready.then(() => ui.hideLoading());
 
 let loaded = false; ready.then(() => { loaded = true; });
@@ -77,7 +79,7 @@ const frames: number[] = []; let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); frames.push(now - last); last = now; if (frames.length > 120) frames.shift();
   if (loaded) {
-    updateInput();
+    updateInput(); updateHud();
     if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
     updatePlayer(dt, cam.yaw, mode === 'play');
     updateCharacterTest(dt);
@@ -94,6 +96,7 @@ if (TEST) {
     setCam: (m: Mode) => { ui.setCamLabel(setMode(m)); },
     // the same input layer as the real keyboard: hold key codes for ms milliseconds
     keys: (codes: string[], ms: number) => holdKeys(codes, ms),
+    walk: () => ({ x: input.moveX, y: input.moveY, run: input.run, lookSens: input.lookSens }),
     interact: () => pushEdge('interact'),   // same as pressing E
     tp: (x: number, z: number, yaw?: number) => {   // debug only: put the player somewhere for screenshots
       player.x = x; player.z = z; player.vx = player.vz = 0; player.y = groundY(x, z);
