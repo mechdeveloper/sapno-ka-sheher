@@ -24,11 +24,11 @@ function press(code: string) {
   if (!FWD.has(code)) return;
   const t = performance.now(); if (t - lastFwd < 300) runLatch = true; lastFwd = t;
 }
-const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyH', 'KeyC']);
+const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyH', 'KeyC', 'KeyM']);
 addEventListener('keydown', (e) => {
   if (!GAME_KEYS.has(e.code)) return;
   e.preventDefault();
-  if (!e.repeat) { if (e.code === 'KeyE') pushEdge('interact'); if (e.code === 'KeyC') pushEdge('cam'); if (!held.has(e.code)) press(e.code); }
+  if (!e.repeat) { if (e.code === 'KeyE') pushEdge('interact'); if (e.code === 'KeyC') pushEdge('cam'); if (e.code === 'KeyM') pushEdge('map'); if (!held.has(e.code)) press(e.code); }
   held.add(e.code);
 });
 addEventListener('keyup', (e) => { held.delete(e.code); });

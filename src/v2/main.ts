@@ -23,6 +23,8 @@ import { diag, reportError } from './diag';
 import { mountTouchDebug } from './touchdebug';
 import { player, createPlayer, updatePlayer } from './player';
 import { cam, updateFollowCam, resetFollowCam } from './followCam';
+import { mountStatus, updateStatus, hudText } from './status';
+import { mountMinimap, buildMinimapLayer, updateMinimap, toggleMap, mapOpen, setMapProbe, mapProbeData, mapStats } from './minimap';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
 const q = new URLSearchParams(location.search);
@@ -64,7 +66,7 @@ const ready = (async () => {
   buildGround(world); buildRoads(world);
   await buildBlocks(world);
   buildProps(world);
-  buildVehicles(world);
+  buildVehicles(world); buildMinimapLayer();
   buildJuhu(world); buildBackdrop(world);
   buildBlobs(world);
   createPlayer(world);
@@ -78,7 +80,7 @@ const ready = (async () => {
 const ui = mountUI({ onTime: cycleTime, onView: () => setView(view === 'street' ? 'beach' : 'street'), onCam: () => setMode(mode === 'play' ? 'debug' : 'play') },
   TIME_LABEL[startTime], VIEWS[view].label, CAM_LABEL[mode]);
 setOrbitEnabled(mode === 'debug'); ui.showViewButton(mode === 'debug');
-mountHud(); setHudMode(mode === 'play');
+mountHud(); mountStatus(); mountMinimap(); setHudMode(mode === 'play');
 ready.then(() => { ui.hideLoading(); startHelp(); gameReady(); });
 
 // E / the "Get in" button: get into the nearest parked auto, or out of the one we drive (only when it is nearly stopped)
@@ -112,6 +114,7 @@ function frame() {
     updateInput(); updateHud();
     if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
     if (takeEdge('interact')) toggleAuto();
+    if (takeEdge('map') && mode === 'play') toggleMap();
     updatePlayer(dt, cam.yaw, mode === 'play', undefined, cam.frameOff); diag.playerUpdates++;
     updateDrive(dt, mode === 'play'); applySeatPose();
     updateCharacterTest(dt);
@@ -120,7 +123,7 @@ function frame() {
       else updateFollowCam(dt, player.x, player.y, player.z, PLAY.cam.foot, true, { yaw: player.yaw, speed: player.speed });
       focus.set(player.x, 0, player.z); updateLighting(focus);
     } else { updateControls(); updateLighting(); }
-    updatePrompt(); updateAudio();
+    updatePrompt(); updateAudio(); updateStatus(); if (mode === 'play') updateMinimap(dt);
     setRunBadge(mode === 'play' && player.onFoot && input.run && player.speed > 2.6);
   } else { updateControls(); updateLighting(); }
   updateJuhu(now / 1000); render();
@@ -128,7 +131,9 @@ function frame() {
 renderer.setAnimationLoop(() => { try { frame(); } catch (err) { reportError(err); } });
 
 if (TEST) {
+  setMapProbe(true);
   (window as any).v2 = {
+    toggleMap, hud: () => ({ ...hudText, big: mapOpen(), stats: mapStats(), probe: mapProbeData() }),
     ready, colliders: colliderCount,
     setTime: (k: TimeKey) => { setTime(k); ui.setTimeLabel(TIME_LABEL[k]); }, getTime, setView: (k: ViewKey) => ui.setViewLabel(setView(k)),
     setCam: (m: Mode) => { ui.setCamLabel(setMode(m)); },

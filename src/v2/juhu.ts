@@ -9,7 +9,7 @@ import { onTimeChange } from './timeOfDay';
 import { addBox, addCircle } from './collide';
 
 // World coordinates (TILE 10): Juhu Road runs west along z=0 from x=-50 to x=-130, the promenade is x=-140 (z -35..35).
-const PROM_X = -14 * TILE, SAND_FROM = PROM_X - 5, SAND_TO = -193, SAND_TOP = 0.12;
+export const PROM_X = -14 * TILE, SAND_FROM = PROM_X - 5, SAND_TO = -193, SAND_TOP = 0.12;
 let foam: THREE.Mesh;
 
 export function buildJuhu(parent: THREE.Object3D) {

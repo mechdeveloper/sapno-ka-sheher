@@ -163,6 +163,21 @@ export const PLAY = {
   },
 };
 
+// ---- HUD and minimap (Step 7) ----
+export const HUD = {
+  money: { start: 2000 },                         // Rs
+  placeHyst: 3,                                   // m: the area name changes only when the player is this far inside the new area
+  map: {
+    size: 150, sizeSmall: 96,                     // px (css) of the round minimap: desktop, phone / small window
+    radiusFoot: 62, radiusDrive: 90, ease: 3,     // m of world from the centre to the rim, and 1/s ease between the two
+    layerPx: 2,                                   // px per metre of the pre-drawn map
+    x0: -220, x1: 60, z0: -80, z1: 80,            // m: what the map covers (x west to east, z north to south)
+    bigMax: 720, bigSide: 190,                    // css px kept free on each side of the big map on a phone in landscape (the driving buttons)
+                                     // css px, widest the big map gets (and 92% of the window)
+    c: { earth: '#5b5a52', sea: '#1d5a74', sand: '#e6cf9a', wet: '#c9b07a', grass: '#7f8f5e', slab: '#a79b86', road: '#2b2f45', roadLine: '#f4f1ea', prom: '#8a7f6e', auto: '#f2c21a', ink: '#1B1F3B', gold: '#FFC93C' },
+  },
+};
+
 // the name shown for where you are (x decides); the HUD adds hysteresis
 export const PLACES = [
   { maxX: -135, en: 'Juhu Beach', hi: 'जुहू बीच' },

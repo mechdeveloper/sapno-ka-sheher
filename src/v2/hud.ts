@@ -86,8 +86,8 @@ function enableTouchUI() { touchUI = true; document.body.classList.add('touch');
 
 // ---- first-time help: desktop controls panel (bottom-left, "?" brings it back), phone hint cards, RUN badge ----
 const HELP: Record<'foot' | 'car', string> = {
-  foot: 'On foot<br><b>W A S D</b> or arrows: move<br><b>Shift</b> or double-tap <b>W</b>: run<br><b>Drag mouse</b>: look<br><b>E</b>: get in (near an auto)<br><b>C</b>: camera',
-  car: 'In the auto<br><b>W</b>: gas<br><b>S</b>: brake, then reverse<br><b>A D</b>: steer<br><b>Space</b>: brake<br><b>H</b>: horn<br><b>E</b>: get out',
+  foot: 'On foot<br><b>W A S D</b> or arrows: move<br><b>Shift</b> or double-tap <b>W</b>: run<br><b>Drag mouse</b>: look<br><b>E</b>: get in (near an auto)<br><b>C</b>: camera<br><b>M</b>: map',
+  car: 'In the auto<br><b>W</b>: gas<br><b>S</b>: brake, then reverse<br><b>A D</b>: steer<br><b>Space</b>: brake<br><b>H</b>: horn<br><b>E</b>: get out<br><b>M</b>: map',
 };
 function renderHelp() { help.innerHTML = HELP[helpMode]; help.classList.toggle('on', helpOn); }
 function showHelp() { helpOn = true; renderHelp(); clearTimeout(helpTimer); helpTimer = window.setTimeout(hideHelp, 8000); }
