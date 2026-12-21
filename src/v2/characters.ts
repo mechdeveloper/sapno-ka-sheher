@@ -4,7 +4,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { PLAY } from './config';
 
 // Quaternius CC0 characters (public/assets/quaternius, see its README). One skinned mesh each, 62 bones, in metres,
-// facing +z, clips Idle / Walk / Run. Vertex attribute `color` holds the pack colour and `_part` the tint class.
+// facing +z, clips Idle / Walk / Run. The leg IK of the pack rig is baked into plain rotations in Blender
+// (scripts/v2-blender-bake.py), so there is no runtime IK. Vertex attribute `color` holds the pack colour and `_part` the tint class.
 export type CharKey = 'men-casual' | 'men-casual2' | 'men-suit' | 'women-casual' | 'women-formal';
 export const CHAR_KEYS: CharKey[] = ['men-casual', 'men-casual2', 'men-suit', 'women-casual', 'women-formal'];
 export const isFemale = (k: CharKey) => k.startsWith('women');
@@ -12,7 +13,6 @@ const FILES: Record<CharKey, string> = {
   'men-casual': 'modular-men/casual', 'men-casual2': 'modular-men/casual2', 'men-suit': 'modular-men/suit',
   'women-casual': 'modular-women/casual', 'women-formal': 'modular-women/formal',
 };
-const SOURCE_HEIGHT = { men: 1.835, women: 1.81 };   // measured from the packed models
 
 interface Loaded { scene: THREE.Group; clips: Record<string, THREE.AnimationClip>; }
 const loaded = {} as Record<CharKey, Loaded>;
@@ -23,26 +23,9 @@ export async function loadCharacters() {
   await Promise.all(CHAR_KEYS.map(async (key) => {
     const g = await loader.loadAsync(import.meta.env.BASE_URL + 'assets/quaternius/' + FILES[key] + '.glb');
     const clips: Record<string, THREE.AnimationClip> = {};
-    for (const a of g.animations) clips[a.name] = cleanClip(a);
+    for (const a of g.animations) clips[a.name] = a;
     loaded[key] = { scene: g.scene, clips };
   }));
-}
-
-// The pack's clips carry a scale and a translation track for every bone, almost all of them constant. Constant tracks
-// only add blending noise, so every scale track and every translation track that never moves is dropped. The tracks
-// that stay are rotations plus the translation of Body (hips bob) and of the IK bones Foot L/R and PT L/R (the pack
-// rig drives the legs by IK, see solveLegs: the knee bend is NOT in the clips). Never remove those four.
-function cleanClip(clip: THREE.AnimationClip) {
-  clip.tracks = clip.tracks.filter((t) => {
-    if (t.name.endsWith('.scale')) return false;
-    if (t.name.endsWith('.position')) {
-      const v = t.values, n = v.length;
-      for (let i = 3; i < n; i++) if (Math.abs(v[i] - v[i % 3]) > 1e-4) return true;
-      return false;
-    }
-    return true;
-  });
-  return clip;
 }
 
 // ---- outfits ----
@@ -81,51 +64,7 @@ export interface Character {
   play: (a: Anim, timeScale?: number, fade?: number) => void;
   current: Anim;
   locomote: (speed: number, dt: number) => void;   // blends idle / walk / run from the ground speed, one shared gait phase, no foot sliding
-  update: (dt: number) => void;                    // mixer.update then leg IK: always call this, not mixer.update
-}
-
-// ---- leg IK: the pack's knee bend lives in Blender's IK constraint, not in the clips ----
-// Foot bones are children of the armature (not of the leg), moved by translation tracks; PT bones are the knee pole targets.
-// Without this the knee stays straight and the foot bone runs away from the shin: the skin stretches. Two-bone solve:
-// hip and knee are rotated so the ankle (the foot bone origin) is reached, the knee bending toward the pole.
-const _v = new THREE.Vector3(), _H = new THREE.Vector3(), _T = new THREE.Vector3(), _P = new THREE.Vector3(), _K = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion();
-interface Leg { hip: THREE.Bone; knee: THREE.Bone; foot: THREE.Object3D; pole: THREE.Object3D; kLocal: THREE.Vector3; aLocal: THREE.Vector3; L1: number; L2: number; }
-function rotateWorld(b: THREE.Object3D, q: THREE.Quaternion) {   // premultiplies a world-space rotation onto a bone
-  b.parent!.getWorldQuaternion(_pq);
-  b.quaternion.premultiply(_q.copy(_pq).invert().multiply(q).multiply(_pq));
-  b.updateWorldMatrix(false, true);
-}
-function setupLegs(clone: THREE.Object3D): Leg[] {
-  clone.updateMatrixWorld(true);
-  return ['L', 'R'].map((s) => {
-    const hip = clone.getObjectByName('UpperLeg' + s) as THREE.Bone, knee = clone.getObjectByName('LowerLeg' + s) as THREE.Bone;
-    const foot = clone.getObjectByName('Foot' + s)!, pole = clone.getObjectByName('PT' + s)!;
-    const H = new THREE.Vector3().setFromMatrixPosition(hip.matrixWorld), K = new THREE.Vector3().setFromMatrixPosition(knee.matrixWorld), A = new THREE.Vector3().setFromMatrixPosition(foot.matrixWorld);
-    return { hip, knee, foot, pole, kLocal: K.clone().applyMatrix4(hip.matrixWorld.clone().invert()), aLocal: A.clone().applyMatrix4(knee.matrixWorld.clone().invert()), L1: H.distanceTo(K), L2: K.distanceTo(A) };
-  });
-}
-function solveLegs(legs: Leg[], root: THREE.Object3D) {
-  root.updateMatrixWorld(true);
-  for (const g of legs) {
-    _H.setFromMatrixPosition(g.hip.matrixWorld); _T.setFromMatrixPosition(g.foot.matrixWorld); _P.setFromMatrixPosition(g.pole.matrixWorld);
-    const full = _H.distanceTo(_T); if (full < 1e-5) continue;
-    const d = Math.min(Math.max(full, Math.abs(g.L1 - g.L2) + 1e-3), (g.L1 + g.L2) * 0.9995);
-    _u.copy(_T).sub(_H).divideScalar(full);
-    _w.copy(_P).sub(_H); _w.addScaledVector(_u, -_w.dot(_u));
-    if (_w.lengthSq() < 1e-8) { _K.copy(g.kLocal).applyMatrix4(g.hip.matrixWorld); _w.copy(_K).sub(_H); _w.addScaledVector(_u, -_w.dot(_u)); }
-    _w.normalize();
-    const cosA = Math.min(1, Math.max(-1, (g.L1 * g.L1 + d * d - g.L2 * g.L2) / (2 * g.L1 * d))), sinA = Math.sqrt(1 - cosA * cosA);
-    const Kn = _K.copy(_H).addScaledVector(_u, g.L1 * cosA).addScaledVector(_w, g.L1 * sinA).clone();   // wanted knee position
-    // hip: swing the thigh from where it points now to the wanted knee
-    _v.copy(g.kLocal).applyMatrix4(g.hip.matrixWorld).sub(_H).normalize();
-    _w.copy(Kn).sub(_H).normalize();
-    rotateWorld(g.hip, _q.setFromUnitVectors(_v, _w).clone());
-    // knee: swing the shin from where the ankle is now to the foot bone
-    _v.copy(g.aLocal).applyMatrix4(g.knee.matrixWorld).sub(Kn).normalize();
-    _w.copy(_T).sub(Kn).normalize();
-    rotateWorld(g.knee, _q.setFromUnitVectors(_v, _w).clone());
-  }
+  update: (dt: number) => void;                    // advances the mixer (kept as the one entry point for every character)
 }
 
 export function makeCharacter(key: CharKey, outfit: Outfit): Character {
@@ -137,9 +76,8 @@ export function makeCharacter(key: CharKey, outfit: Outfit): Character {
   mesh.material = material(); mesh.castShadow = false; mesh.receiveShadow = false; mesh.frustumCulled = false;
   const female = isFemale(key);
   const root = new THREE.Group(); root.add(clone);
-  root.scale.setScalar((female ? PLAY.char.womenHeight / SOURCE_HEIGHT.women : PLAY.char.menHeight / SOURCE_HEIGHT.men));
-  root.updateMatrixWorld(true);
-  const legs = setupLegs(clone);
+  mesh.geometry.computeBoundingBox();            // bind pose, metres, feet at y = 0: the top of the box is the model's height
+  root.scale.setScalar((female ? PLAY.char.womenHeight : PLAY.char.menHeight) / mesh.geometry.boundingBox!.max.y);   // the only scale in the hierarchy
   const mixer = new THREE.AnimationMixer(clone);
   const actions = {} as Record<Anim, THREE.AnimationAction>;
   let phase = 0; const w = { idle: 1, walk: 0, run: 0 };
@@ -172,7 +110,7 @@ export function makeCharacter(key: CharKey, outfit: Outfit): Character {
       }
       ch.current = w.run > 0.5 ? 'run' : w.walk > 0.5 ? 'walk' : 'idle';
     },
-    update(dt) { mixer.update(dt); solveLegs(legs, root); },
+    update(dt) { mixer.update(dt); },
   };
   return ch;
 }

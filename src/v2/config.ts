@@ -120,9 +120,9 @@ export const PLAY = {
     radius: 0.35, blob: 0.45,
   },
   // Gait blend. Stride = metres the planted foot travels back per clip loop, MEASURED from the foot bone while it is on
-  // the ground (walk 1.24 m/s over 1.333 s, run 2.9 m/s over 0.8 s). runPhase: the run clip's left foot is forward at 0.375 of its loop.
+  // the ground (walk 1.22 m/s over 1.333 s, run 2.94 m/s over 0.8 s, on the baked clips). runPhase: the run clip's left foot is forward at 0.375 of its loop.
   gait: {
-    walkStride: 1.24 * (4 / 3), runStride: 2.9 * 0.8, runPhase: 0.375,
+    walkStride: 1.22 * (4 / 3), runStride: 2.94 * 0.8, runPhase: 0.375,
     idleOut0: 0.1, idleOut1: 0.9,                 // speed range where idle blends out into walking
     runIn0: 2.4, runIn1: 3.7,                     // speed range where walking blends into running
     weightEase: 14,                               // 1/s, smoothing of the blend weights

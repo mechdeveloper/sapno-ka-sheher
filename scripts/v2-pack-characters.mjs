@@ -56,7 +56,9 @@ function classify(matName, meshPart, dominant) {
 }
 
 fs.mkdirSync(outDir, { recursive: true });
-const CLIPS = { 'CharacterArmature|Idle_Neutral': 'Idle', 'CharacterArmature|Walk': 'Walk', 'CharacterArmature|Run': 'Run' };
+const CLIPS = { 'CharacterArmature|Idle_Neutral': 'Idle', 'CharacterArmature|Walk': 'Walk', 'CharacterArmature|Run': 'Run', Idle_Neutral: 'Idle', Walk: 'Walk', Run: 'Run' };
+// METRES=1: the master GLB comes from scripts/v2-blender-bake.py (already metres, IK baked), not from the FBX (centimetres, no knee bend)
+const METRES = process.env.METRES === '1';
 for (const spec of names) {
   const [prefixes, outName = spec.split(':')[0].split('+')[0].toLowerCase()] = spec.split(':');
   const wanted = prefixes.split('+');   // "Formal+Formad" merges a misspelt head mesh into the same character
@@ -79,9 +81,23 @@ for (const spec of names) {
     a.dispose();
   }
 
-  // 3. every skin to the animated bones (matched by name), delete the other skeleton copies
+  // the animated skeleton = every node a channel targets (taken BEFORE tracks are dropped below)
   const animated = new Map();
   for (const a of root.listAnimations()) for (const c of a.listChannels()) { const n = c.getTargetNode(); if (n) animated.set(n.getName(), n); }
+
+  // 2b. leaner clips: no scale tracks, no translation track that never moves, nothing for the PT (pole target) bones.
+  //     What stays: rotations, plus the translation of Body (hips bob) and of Foot L/R (the foot bones are not children of the legs).
+  for (const a of root.listAnimations()) for (const c of a.listChannels()) {
+    const path_ = c.getTargetPath(), n = c.getTargetNode()?.getName() ?? '';
+    let drop = path_ === 'scale' || /^PT/.test(n);
+    if (!drop && path_ === 'translation') {
+      const v = c.getSampler().getOutput().getArray(); drop = true;
+      for (let i = 3; i < v.length; i++) if (Math.abs(v[i] - v[i % 3]) > 1e-4) { drop = false; break; }
+    }
+    if (drop) { const sm = c.getSampler(); c.dispose(); if (!sm.listParents().some(p => p.propertyType === 'AnimationChannel')) sm.dispose(); }
+  }
+
+  // 3. every skin to the animated bones (matched by name), delete the other skeleton copies
   const skinNodes = [];
   for (const skin of root.listSkins()) {
     const old = skin.listJoints(), fresh = old.map(j => animated.get(j.getName()));
@@ -147,7 +163,7 @@ for (const spec of names) {
   for (const n of root.listNodes()) if (!keep.has(n)) n.dispose();
   for (const s of root.listSkins()) if (s !== keepNode.getSkin()) s.dispose();
   let top = keepNode; while (top.getParentNode()) top = top.getParentNode();
-  top.setScale([0.01, 0.01, 0.01]);
+  if (!METRES) top.setScale([0.01, 0.01, 0.01]);
   await doc.transform(prune(), dedup());
 
   const out = path.join(outDir, outName + '.glb');
