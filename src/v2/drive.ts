@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { PLAY, ROAD_TOP } from './config';
 import { input } from './input';
 import { player, wrapAngle } from './player';
-import { parkedAutos, parkedAutoMesh, ParkedAuto } from './vehicles';
-import { createRickshaw } from './rickshaw';
+import { parkedAutos, parkedAutoMesh, parkedLampMesh, ParkedAuto } from './vehicles';
+import { createRickshaw, setBrakeLight } from './rickshaw';
 import { moveInWorld, resolveCircle, newHit, groundY, isSand, inWalk, WEST_LIMIT_VEHICLE, Dyn } from './collide';
 import { allocBlob, setBlob, hideBlob } from './blobs';
 import { refreshShadows } from './timeOfDay';
@@ -29,6 +29,7 @@ let hipsH = 0.8;                    // hips height above the feet, measured when
 export function initDrive(parent: THREE.Object3D) {
   const g = createRickshaw(); g.visible = false; g.name = 'drive-rickshaw';
   g.traverse((o: any) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });   // moving things use blob shadows
+  parkedLampMesh.frustumCulled = false;
   parkedAutoMesh.frustumCulled = false;   // autos get parked anywhere: the bounding sphere of the original spots would cull them
   parent.add(g); drive.group = g; drive.body = g.getObjectByName('body') as THREE.Mesh;
   g.getObjectByName('wheelF')!.rotation.order = 'YXZ';
@@ -40,8 +41,9 @@ function setParked(a: ParkedAuto, x: number, z: number, yaw: number, visible: bo
   a.x = x; a.z = z; a.yaw = yaw;
   const s = Math.abs(Math.sin(yaw)), c = Math.abs(Math.cos(yaw));
   a.handle.x = x; a.handle.z = z; a.handle.hw = 1.35 * s + 0.65 * c; a.handle.hd = 1.35 * c + 0.65 * s; a.handle.active = visible;
-  parkedAutoMesh.setMatrixAt(a.index, visible ? _m.compose(_p.set(x, groundY(x, z), z), _q.setFromAxisAngle(_up, yaw), _s.set(1, 1, 1)) : _zero);
-  parkedAutoMesh.instanceMatrix.needsUpdate = true;
+  const mat = visible ? _m.compose(_p.set(x, groundY(x, z), z), _q.setFromAxisAngle(_up, yaw), _s.set(1, 1, 1)) : _zero;
+  parkedAutoMesh.setMatrixAt(a.index, mat); parkedLampMesh.setMatrixAt(a.index, mat);
+  parkedAutoMesh.instanceMatrix.needsUpdate = true; parkedLampMesh.instanceMatrix.needsUpdate = true;
 }
 
 // the nearest parked auto within reach of the player (on foot only)
@@ -81,7 +83,7 @@ export function getOut(world: THREE.Object3D) {
   if (!canGetOut()) return false;
   const a = parkedAutos[drive.index], c = player.char!, g = drive.group!;
   setParked(a, drive.x, drive.z, drive.yaw, true);
-  g.visible = false; hideBlob(drive.blob); engine(false); horn(false);
+  g.visible = false; hideBlob(drive.blob); engine(false); horn(false); setBrakeLight(false);
   // the player steps out 1.2 m to the auto's left; if that is blocked, to the right, then behind
   const fx = Math.sin(drive.yaw), fz = Math.cos(drive.yaw);
   const tries: [number, number][] = [[fz, -fx], [-fz, fx], [-fx, -fz]];
@@ -165,7 +167,8 @@ export function updateDrive(dt: number, enabled: boolean, dyn?: Dyn[]) {
   body.rotation.set(drive.pitch, 0, drive.roll);
   const spin = drive.v * dt / D.wheelR;
   for (const n of ['wheelF', 'wheelL', 'wheelR']) g.getObjectByName(n)!.rotation.x += spin;
-  g.getObjectByName('wheelF')!.rotation.y = -drive.delta;
+  g.getObjectByName('wheelF')!.rotation.y = -drive.delta; g.getObjectByName('fork')!.rotation.y = -drive.delta;
+  setBrakeLight(brk > 0);
   setBlob(drive.blob, drive.x, drive.z, D.blob);
   // horn and engine
   horn(enabled && input.horn, 'auto'); engine(true, drive.v);

@@ -7,7 +7,7 @@ export const PAL = {
   awnings: [0xd6452b, 0xf2a541, 0x1e6f8c, 0x0f6e56, 0xc0398a, 0x7a1f2b],
   chawlWalls: [0xe3cf9e, 0x9ec7d9, 0xd98b6b, 0xb8d4b0],
   railing: 0x5a3a2a, door: 0x2f6f7a, roof: 0x8a4a3a,
-  rickYellow: 0xf2c21a, rickGreen: 0x2e8b3d, canopy: 0x161616, seat: 0x6a3a2a,
+  rickBlack: 0x1b1b1e, rickYellow: 0xf2c21a, seat: 0x6a3a2a,   // the auto itself is built in scripts/v2-blender-auto.py (these are the same colours)
   road: 0xc8c0b4, footpath: 0xb9ae9c, earth: 0x8a8478, grass: 0x9aa873,
   sand: 0xe6cf9a, wetSand: 0xc9b07a, foam: 0xffffff, palmLeaf: 0x4f8f4a, palmTrunk: 0x8a6a4a,
   litWindow: 0xffc27a, lamp: 0xffd27a, shopGlow: 0xffd9a0, darkGlass: 0x2a3340,

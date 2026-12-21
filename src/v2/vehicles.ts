@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Batch, fit, models } from './assets';
 import { KERB, ROAD_TOP, TILE } from './config';
-import { rickshawStaticGeometry, rickshawMaterial } from './rickshaw';
+import { rickshawStaticGeometry, rickshawMaterial, rickshawLampGeometry, rickshawLampMaterial } from './rickshaw';
 import { addBox, Collider } from './collide';
 
 // Parked vehicles sit KERB - 1.1 from the road centre line, parallel to the road, so the traffic lane (1.1 m left of
@@ -28,6 +28,7 @@ const CARS: [string, number, number, [number, number]][] = [
 export interface ParkedAuto { x: number; z: number; yaw: number; index: number; handle: Collider; }
 export const parkedAutos: ParkedAuto[] = [];
 export let parkedAutoMesh: THREE.InstancedMesh;
+export let parkedLampMesh: THREE.InstancedMesh;   // head and tail lamps of the parked autos, same matrices as parkedAutoMesh
 
 // Kenney cars are modelled facing -z or +z; verified in a render (see Step 9 notes). Rotation to add so "facing" is right.
 const CAR_FRONT = 0;
@@ -41,12 +42,15 @@ export function buildVehicles(parent: THREE.Object3D) {
   }
   cars.build(parent);
   parkedAutoMesh = new THREE.InstancedMesh(rickshawStaticGeometry(), rickshawMaterial(), AUTOS.length);
+  parkedLampMesh = new THREE.InstancedMesh(rickshawLampGeometry(), rickshawLampMaterial(), AUTOS.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   AUTOS.forEach(([x, z, [dx, dz]], i) => {
     const yaw = Math.atan2(dx, dz);
     parkedAutoMesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, ROAD_TOP, z), q.setFromAxisAngle(up, yaw), one));
+    parkedLampMesh.setMatrixAt(i, m);
     const handle = dz !== 0 ? addBox(x, z, 1.3, 2.7) : addBox(x, z, 2.7, 1.3);
     parkedAutos.push({ x, z, yaw, index: i, handle });
   });
   parkedAutoMesh.castShadow = true; parkedAutoMesh.receiveShadow = true; parkedAutoMesh.name = 'parked-autos'; parent.add(parkedAutoMesh);
+  parkedLampMesh.name = 'parked-auto-lamps'; parkedLampMesh.frustumCulled = false; parent.add(parkedLampMesh);
 }

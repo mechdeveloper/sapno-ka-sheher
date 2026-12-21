@@ -1,52 +1,65 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL } from './config';
-import { vbox, colored } from './geo';
+import { Preset } from './config';
+import { onTimeChange } from './timeOfDay';
 
-// Mumbai auto rickshaw in the Kenney style: flat-shaded boxes, yellow-green body, black canopy, three wheels.
+// Mumbai auto rickshaw: black body, yellow canvas hood, one front wheel, open sides. Modelled in Blender by
+// scripts/v2-blender-auto.py (about 1.4k triangles) and exported to public/assets/sapno/auto-rickshaw.glb.
 // About 2.7 m long (z), 1.3 m wide, 1.75 m high. Front is +z. Origin on the ground, centred between the axles.
-const Y = PAL.rickYellow, G = PAL.rickGreen, K = PAL.canopy, S = PAL.seat, BLACK = 0x111111;
-const WHEEL_R = 0.22, WHEEL_W = 0.12;
+// Nodes: body, fork (front mudguard, steers), wheelF, wheelL, wheelR (spin about x), lights (head lamp and indicators), tail.
+const WHEELS = ['wheelF', 'wheelL', 'wheelR'] as const;
+interface Piece { geo: THREE.BufferGeometry; pos: THREE.Vector3; }
+const pieces: Record<string, Piece> = {};
 
-function bodyParts(): THREE.BufferGeometry[] {
-  const p: THREE.BufferGeometry[] = [];
-  p.push(vbox(1.3, 0.55, 1.9, 0, 0.6, -0.3, Y));                    // lower tub
-  p.push(vbox(1.32, 0.14, 1.92, 0, 0.34, -0.3, G));                  // green band
-  p.push(vbox(0.9, 0.5, 0.55, 0, 0.75, 0.9, Y));                     // nose
-  p.push(vbox(0.5, 0.42, 0.35, 0, 0.7, 1.3, Y));                     // front cone
-  p.push(vbox(0.26, 0.06, 0.62, 0, 0.5, 1.05, Y));                   // front mudguard
-  p.push(colored(new THREE.SphereGeometry(0.1, 8, 6).translate(0, 0.9, 1.5), 0xfff2c0));   // headlight
-  for (const x of [-0.62, 0.62]) {                                   // posts
-    p.push(vbox(0.05, 1.1, 0.05, x, 1.15, 0.62, K));
-    p.push(vbox(0.05, 1.1, 0.05, x, 1.15, -1.22, K));
-  }
-  p.push(vbox(0.05, 0.7, 0.04, -0.4, 1.2, 0.66, K), vbox(0.05, 0.7, 0.04, 0.4, 1.2, 0.66, K), vbox(0.85, 0.05, 0.04, 0, 1.55, 0.66, K)); // windscreen frame
-  p.push(vbox(1.34, 0.08, 2.0, 0, 1.7, -0.3, K));                    // canopy roof
-  p.push(vbox(1.3, 0.8, 0.05, 0, 1.3, -1.3, K));                     // back panel
-  for (const x of [-0.65, 0.65]) p.push(vbox(0.05, 0.8, 0.7, x, 1.3, -0.95, K));   // rear side panels
-  p.push(vbox(1.1, 0.2, 0.5, 0, 0.95, -0.85, S), vbox(1.1, 0.45, 0.1, 0, 1.2, -1.15, S));  // passenger bench
-  p.push(vbox(0.5, 0.15, 0.4, 0, 0.82, 0.25, S));                    // driver seat
-  p.push(vbox(0.8, 0.04, 0.04, 0, 1.05, 0.5, BLACK), vbox(0.05, 0.4, 0.05, 0, 0.85, 0.55, BLACK));  // handlebar + column
-  return p;
+// position, normal and a 3-component float colour only, so pieces can be merged
+function clean(g: THREE.BufferGeometry) {
+  g = g.clone();
+  const c = g.attributes.color, n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.getX(i); a[i * 3 + 1] = c.getY(i); a[i * 3 + 2] = c.getZ(i); }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
+  return g.index ? g.toNonIndexed() : g;
 }
-const wheelGeo = () => new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, WHEEL_W, 10).rotateZ(Math.PI / 2);
-const WHEELS: [string, number, number, number][] = [['wheelF', 0, WHEEL_R, 1.05], ['wheelL', -0.58, WHEEL_R, -0.7], ['wheelR', 0.58, WHEEL_R, -0.7]];
 
-const bodyMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7 });
+export async function loadRickshaw() {
+  const gltf = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/sapno/auto-rickshaw.glb');
+  gltf.scene.traverse((o: any) => { if (o.isMesh) pieces[o.name || o.parent?.name] = { geo: clean(o.geometry), pos: o.position.clone() }; });
+  for (const k of ['body', 'fork', 'lights', 'tail', ...WHEELS]) if (!pieces[k]) throw new Error('auto-rickshaw.glb: missing node ' + k);
+}
 
-// For the game later (evening 2): one body mesh plus three separate wheel meshes that can spin.
+const bodyMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0 });
+// Head and tail lamps are unlit, and brighter than 1 at dusk and night so the bloom picks them up.
+// The brake light only exists on the auto being driven (the parked ones share one merged lamp mesh).
+const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), tailMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+let glowK = 0.85, braking = false;
+function applyGlow() { lampMat.color.setScalar(glowK); tailMat.color.setScalar(glowK * (braking ? 1.7 : 1)); }
+onTimeChange((p: Preset) => { glowK = 0.85 + 0.6 * p.lamps; applyGlow(); });
+export function setBrakeLight(on: boolean) { if (on !== braking) { braking = on; applyGlow(); } }
+applyGlow();
+
+const mesh = (name: string, material: THREE.Material) => {
+  const p = pieces[name], m = new THREE.Mesh(p.geo, material); m.name = name; m.position.copy(p.pos); return m;
+};
+
+// The auto that is driven: body (with the lamps on it, so they lean with it), the steering fork and three wheel meshes
+// that spin. drive.ts turns `fork` and `wheelF` with the steering and spins all three wheels.
 export function createRickshaw(): THREE.Group {
   const g = new THREE.Group(); g.name = 'rickshaw';
-  const body = new THREE.Mesh(mergeGeometries(bodyParts(), false)!, bodyMat()); body.name = 'body'; body.castShadow = true; g.add(body);
-  const wm = new THREE.MeshStandardMaterial({ color: BLACK, flatShading: true, roughness: 0.9 });
-  for (const [name, x, y, z] of WHEELS) { const w = new THREE.Mesh(wheelGeo(), wm); w.name = name; w.position.set(x, y, z); w.castShadow = true; g.add(w); }
+  const mat = bodyMat(), body = mesh('body', mat); body.castShadow = true;
+  body.add(mesh('lights', lampMat), mesh('tail', tailMat));
+  g.add(body, mesh('fork', mat));
+  for (const n of WHEELS) { const w = mesh(n, mat); w.castShadow = true; g.add(w); }
   return g;
 }
 
-// Everything merged into one vertex-coloured geometry, for instancing parked autos.
-export function rickshawStaticGeometry(): THREE.BufferGeometry {
-  const parts = bodyParts();
-  for (const [, x, y, z] of WHEELS) parts.push(colored(wheelGeo().translate(x, y, z), BLACK));
-  return mergeGeometries(parts, false)!;
+const _m = new THREE.Matrix4();
+function merged(names: string[]) {
+  return mergeGeometries(names.map(n => pieces[n].geo.clone().applyMatrix4(_m.makeTranslation(pieces[n].pos.x, pieces[n].pos.y, pieces[n].pos.z))), false)!;
 }
+// Everything but the lamps merged into one vertex-coloured geometry, for instancing parked autos.
+export function rickshawStaticGeometry(): THREE.BufferGeometry { return merged(['body', 'fork', ...WHEELS]); }
 export const rickshawMaterial = bodyMat;
+// The lamps of the parked autos: a second instanced mesh with the same matrices, unlit.
+export function rickshawLampGeometry(): THREE.BufferGeometry { return merged(['lights', 'tail']); }
+export const rickshawLampMaterial = () => lampMat;

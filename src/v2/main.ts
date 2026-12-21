@@ -7,6 +7,7 @@ import { buildRoads, buildGround } from './roads';
 import { buildBlocks } from './blocks';
 import { buildProps } from './props';
 import { buildVehicles } from './vehicles';
+import { loadRickshaw } from './rickshaw';
 import { buildJuhu, updateJuhu } from './juhu';
 import { buildBackdrop } from './backdrop';
 import { buildGlow } from './glow';
@@ -58,7 +59,7 @@ function setMode(m: Mode) {
 }
 
 const ready = (async () => {
-  await Promise.all([loadAll(MANIFEST), loadCharacters()]);
+  await Promise.all([loadAll(MANIFEST), loadCharacters(), loadRickshaw()]);
   if (TEST) console.log('MODEL SIZES ' + JSON.stringify(sizeTable()));
   buildGround(world); buildRoads(world);
   await buildBlocks(world);
