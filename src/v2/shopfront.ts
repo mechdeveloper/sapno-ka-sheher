@@ -31,7 +31,6 @@ export interface ShopItem {
   w: number;                   // usable width
   plate: number;               // how far frames and sills stick out of the wall in the sign band
   gDist: number;               // ground-floor wall minus sign-band wall along dir (negative = ground floor recessed)
-  ledge: number;               // how far the building's own cornice ledge sticks out at awning height (awnings start at its front)
   wallTint: number;            // tint of the building behind, reused for the outside of the shop box
 }
 const AW = 9, AD = 2.4, TILT = 18 * Math.PI / 180, SIGN_W = 8, SIGN_H = 2;
@@ -94,7 +93,7 @@ export class Shopfronts {
     const stripeItems: THREE.Matrix4[] = [];
     this.items.forEach((it, i) => {
       q.setFromAxisAngle(up, Math.atan2(it.dx, it.dz));
-      mat.compose(new THREE.Vector3(it.x + it.dx * (0.05 + it.ledge), baseY + 3.0, it.z + it.dz * (0.05 + it.ledge)), q, new THREE.Vector3(Math.min(AW, it.w + 1) / AW, 1, 1));
+      mat.compose(new THREE.Vector3(it.x + it.dx * 0.05, baseY + 3.0, it.z + it.dz * 0.05), q, new THREE.Vector3(Math.min(AW, it.w + 1) / AW, 1, 1));
       aw.setMatrixAt(i, mat); aw.setColorAt(i, col.set(PAL.awnings[(i * 5 + 1) % PAL.awnings.length]));
       if (i % 3 === 0) stripeItems.push(mat.clone());
     });

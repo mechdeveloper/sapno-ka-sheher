@@ -32,7 +32,6 @@ export async function buildBlocks(parent: THREE.Object3D) {
       shop: shopIdx ?? otherShops[shopCount++ % otherShops.length],
       x: f.cx + dx * sg.wall, z: f.cz + dz * sg.wall, dx, dz,
       w: Math.min(8, f.width - 0.4), plate: Math.min(0.5, Math.max(0, sg.max - sg.wall)), gDist: gr.wall - sg.wall, wallTint: tint,
-      ledge: Math.min(1.2, Math.max(0, frontPlane(key, f.k, 2.5, 3.5).max - sg.wall)),
     });
   };
 

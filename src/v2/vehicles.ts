@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch, models, fit } from './assets';
+import { Batch, fit } from './assets';
 import { KERB, ROAD_TOP, TILE } from './config';
 import { rickshawStaticGeometry, rickshawMaterial } from './rickshaw';
 
@@ -34,4 +34,3 @@ export function buildVehicles(parent: THREE.Object3D) {
 }
 // Kenney cars are modelled facing -z or +z; verified in a render (see Step 9 notes). Rotation to add so "facing" is right.
 const CAR_FRONT = 0;
-void models;
