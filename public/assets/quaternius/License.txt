@@ -1,0 +1,9 @@
+Quaternius: Ultimate Modular Men Pack and Ultimate Modular Women Pack (February 2022)
+Source: https://quaternius.com
+
+Creative Commons Zero (CC0 1.0 Universal): the creator has waived all copyright and related rights, so the work can be
+copied, modified, distributed and used, including commercially, without asking permission.
+Legal text: https://creativecommons.org/publicdomain/zero/1.0/
+
+The files in this folder are derived from those packs: split per character, scaled to metres, with the vertex colours
+baked in and only the Idle, Walk and Run animations kept. Credit is not required; it is given here anyway.
