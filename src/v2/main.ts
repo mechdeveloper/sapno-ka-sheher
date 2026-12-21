@@ -10,6 +10,8 @@ import { buildVehicles } from './vehicles';
 import { buildJuhu, updateJuhu } from './juhu';
 import { buildBackdrop } from './backdrop';
 import { buildGlow } from './glow';
+import { buildColliderDebug, colliderCount } from './collide';
+import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
@@ -41,6 +43,8 @@ const ready = (async () => {
   buildVehicles(world);
   buildJuhu(world); buildBackdrop(world);
   if (TEST && q.get('chars') === '1') buildCharacterLineup(world, -30, -3.8);   // test only: 10 characters in a row
+  buildBlobs(world);
+  if (TEST && q.get('debug') === 'colliders') buildColliderDebug(world);
   buildGlow(world);   // last: every module has registered its pools and bulbs by now
   refreshShadows();
 })();
@@ -55,7 +59,7 @@ renderer.setAnimationLoop(() => {
 
 if (TEST) {
   (window as any).v2 = {
-    ready,
+    ready, colliders: colliderCount,
     setTime: (k: TimeKey) => { setTime(k); ui.setTimeLabel(TIME_LABEL[k]); }, getTime, setView: (k: ViewKey) => ui.setViewLabel(setView(k)),
     // draw calls and triangles of ONE scene render (the composer's post passes would hide them); shadow map not redrawn
     info: () => {

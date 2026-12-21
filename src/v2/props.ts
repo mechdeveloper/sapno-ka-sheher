@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch, models, fit } from './assets';
 import { KERB, CURB_Y, TILE } from './config';
 import { addPool, addBulb } from './glow';
+import { addBox, addCircle } from './collide';
 
 const LAMP = 'city-roads/light-square', T = KERB + 0.6;   // lamps and poles stand on the painted footpath strip
 
@@ -29,8 +30,9 @@ export function buildProps(parent: THREE.Object3D) {
     lamps.place(LAMP, px - sn * ls.baseZ * s, CURB_Y, pz - cs * ls.baseZ * s, th, s);
     const hx = px + dx * arm, hz = pz + dz * arm;
     addBulb(hx, CURB_Y + models[LAMP].size.y * s - 0.2, hz); addPool(hx, hz, 6, 'lamp');
+    addCircle(px, pz, 0.2);
   };
-  const tree = (x: number, z: number) => trees.place('city-suburban/tree-small', x, CURB_Y, z, 0, fit('city-suburban/tree-small', 5, 'y'));
+  const tree = (x: number, z: number) => { trees.place('city-suburban/tree-small', x, CURB_Y, z, 0, fit('city-suburban/tree-small', 5, 'y')); addCircle(x, z, 0.45); };
 
   // main road (south side) and centre street (east side), Andheri section
   for (const x of LAMP_POSITIONS) lamp(x, T, 0, -1);
@@ -50,8 +52,8 @@ export function buildProps(parent: THREE.Object3D) {
   lamps.build(parent); trees.build(parent);
 
   // construction: barrier and four cones at the north end of the centre street
-  cones.place('city-roads/construction-barrier', 0, CURB_Y, -R + 7, 0, fit('city-roads/construction-barrier', 2.6, 'x'));
-  [-3.4, -1.7, 1.7, 3.4].forEach((x, i) => cones.place('city-roads/construction-cone', x, CURB_Y, -R + 8.2 + (i % 2) * 0.5, 0, fit('city-roads/construction-cone', 0.7, 'y')));
+  cones.place('city-roads/construction-barrier', 0, CURB_Y, -R + 7, 0, fit('city-roads/construction-barrier', 2.6, 'x')); addBox(0, -R + 7, 2.6, 0.4);
+  [-3.4, -1.7, 1.7, 3.4].forEach((x, i) => { addCircle(x, -R + 8.2 + (i % 2) * 0.5, 0.2); cones.place('city-roads/construction-cone', x, CURB_Y, -R + 8.2 + (i % 2) * 0.5, 0, fit('city-roads/construction-cone', 0.7, 'y')); });
   cones.build(parent);
 
   // ---- utility poles and overhead wires ----
@@ -60,8 +62,9 @@ export function buildProps(parent: THREE.Object3D) {
     new THREE.BoxGeometry(1.8, 0.1, 0.1).translate(0, 7.0, 0),
   ].map(g => g.toNonIndexed()))!;
   const poles: { x: number; z: number; rot: number }[] = [];
-  for (const x of GAPS) poles.push({ x, z: -T, rot: Math.PI / 2 });      // main road, north side
-  for (const z of GAPS) poles.push({ x: -T, z, rot: 0 });                // centre street, west side
+  const solidPole = (x: number, z: number) => addCircle(x, z, 0.15);
+  for (const x of GAPS) { poles.push({ x, z: -T, rot: Math.PI / 2 }); solidPole(x, -T); }      // main road, north side
+  for (const z of GAPS) { poles.push({ x: -T, z, rot: 0 }); solidPole(-T, z); }                // centre street, west side
   const pm = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ color: 0x3a2f28, roughness: 0.9 }), poles.length);
   const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   poles.forEach((p, i) => pm.setMatrixAt(i, mat.compose(new THREE.Vector3(p.x, CURB_Y, p.z), q.setFromAxisAngle(up, p.rot), new THREE.Vector3(1, 1, 1))));

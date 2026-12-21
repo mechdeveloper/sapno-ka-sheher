@@ -6,6 +6,7 @@ import { vbox, colored } from './geo';
 import { sign } from '../world/signs';
 import { addBulb, addPool } from './glow';
 import { onTimeChange } from './timeOfDay';
+import { addBox, addCircle } from './collide';
 
 // World coordinates (TILE 10): Juhu Road runs west along z=0 from x=-50 to x=-130, the promenade is x=-140 (z -35..35).
 const PROM_X = -14 * TILE, SAND_FROM = PROM_X - 5, SAND_TO = -193, SAND_TOP = 0.12;
@@ -20,7 +21,7 @@ export function buildJuhu(parent: THREE.Object3D) {
   const treeZ = KERB + 5;
   for (let i = 0, x = -55; x >= -125; x -= 10, i++) for (const z of [-treeZ, treeZ]) {
     const key = (i + (z > 0 ? 1 : 0)) % 2 ? 'city-suburban/tree-small' : 'city-suburban/tree-large';
-    b.place(key, x, CURB_Y, z, i * 1.7, fit(key, key.endsWith('large') ? 8 : 5, 'y'));
+    b.place(key, x, CURB_Y, z, i * 1.7, fit(key, key.endsWith('large') ? 8 : 5, 'y')); addCircle(x, z, 0.5);
   }
   const bungalows: [string, number, number, number][] = [   // model, x, side (-1 north, +1 south), tint
     ['city-suburban/building-type-a', -60, -1, 0xf2dfb8], ['city-suburban/building-type-c', -100, -1, 0xf4f1ea],
@@ -30,6 +31,7 @@ export function buildJuhu(parent: THREE.Object3D) {
   for (const [key, x, side, tint] of bungalows) {
     const s = models[key].size, k = 8 / Math.max(s.x, s.z), z = side * 13.5;
     b.place(key, x, CURB_Y, z, side < 0 ? 0 : Math.PI, k, tint);         // front (+z) faces the road
+    addBox(x, z, s.x * k, s.z * k, true); addBox(x, side * (KERB + 2.2), 8, 0.3);   // bungalow, fence
     for (let j = -1; j <= 1; j++) b.place(fenceKey, x + j * 2.67, CURB_Y, side * (KERB + 2.2), 0, [2.67 / fs.x, 0.8 / fs.y, 0.3 / fs.z], 0xe8dcc0);
   }
   b.build(parent);
@@ -64,6 +66,7 @@ export function buildJuhu(parent: THREE.Object3D) {
     for (let i = 0; i < 6; i++) parts.push(colored(new THREE.BoxGeometry(0.5, 0.08, 2.2).rotateX(0.14).translate(-1.25 + i * 0.5, 2.3, 0.1), i % 2 ? 0xf4f1ea : col));
     for (let i = 0; i < 3; i++) parts.push(vbox(0.4, 0.3 + (i % 2) * 0.15, 0.4, -0.7 + i * 0.7, 1.43, 0.05, GOODS[(idx + i) % GOODS.length]));
     const g = mergeGeometries(parts, false)!; g.applyMatrix4(m); geos.push(g);
+    addBox(stallX + 0.1, z, 1.9, 3.0);   // stall: local z runs along world x (rotY = PI/2)
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), sign(hi, en, bg, fg)); signMats.push(sg.material as THREE.MeshBasicMaterial);
     sg.position.set(0, 2.95, -0.75).applyMatrix4(m); sg.rotation.y = rotY; sg.name = 'stall-sign:' + en; parent.add(sg);
     for (let i = 0; i < 6; i++) { const v = new THREE.Vector3(-1.25 + i * 0.5, 2.18, 1.18).applyMatrix4(m); addBulb(v.x, v.y, v.z, 0.1); }
@@ -76,7 +79,7 @@ export function buildJuhu(parent: THREE.Object3D) {
   // ---- parasols and palms ----
   const pb = new Batch('beach');
   [[-166, -20, 'a'], [-170, -8, 'b'], [-165, 4, 'a'], [-173, 13, 'b'], [-168, 24, 'a'], [-176, -30, 'b']].forEach(([x, z, v], i) => {
-    const key = 'city-commercial/detail-parasol-' + v; pb.place(key, x as number, SAND_TOP, z as number, i * 1.3, fit(key, 2.6, 'y'));
+    const key = 'city-commercial/detail-parasol-' + v; pb.place(key, x as number, SAND_TOP, z as number, i * 1.3, fit(key, 2.6, 'y')); addCircle(x as number, z as number, 0.15);
   });
   pb.build(parent);
   const palmParts: THREE.BufferGeometry[] = []; let px = 0, py = 0, tilt = 0;
@@ -93,6 +96,7 @@ export function buildJuhu(parent: THREE.Object3D) {
   }
   const palms = new THREE.InstancedMesh(mergeGeometries(palmParts.map(g => g.index ? g.toNonIndexed() : g), false)!, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), 9);
   const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 9; i++) addCircle(PROM_X - 8.5, -28 + i * 7, 0.3);
   for (let i = 0; i < 9; i++) { const sc = 0.85 + ((i * 37) % 10) / 25; palms.setMatrixAt(i, mat.compose(new THREE.Vector3(PROM_X - 8.5, SAND_TOP, -28 + i * 7), q.setFromAxisAngle(up, i * 2.1), new THREE.Vector3(sc, sc, sc))); }
   palms.castShadow = true; palms.name = 'palms'; palms.frustumCulled = false; parent.add(palms);
 }

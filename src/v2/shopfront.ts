@@ -5,6 +5,7 @@ import { PAL, SHOPS, Shop, Preset, rng, SEED } from './config';
 import { vbox } from './geo';
 import { onTimeChange } from './timeOfDay';
 import { addPool } from './glow';
+import { addBox } from './collide';
 
 export async function ensureFonts() {
   const t = new Promise(r => setTimeout(r, 2500));
@@ -69,6 +70,13 @@ function interior(it: ShopItem, rand: () => number, baseY: number): { inside: TH
   return { inside, shell: outside };
 }
 
+// ground footprint of the open shop room (same numbers as interior()): a box in front of the ground-floor wall
+export function roomFootprint(it: ShopItem) {
+  const D = THREE.MathUtils.clamp(1.2 - it.gDist, 0.9, 2.6), gx = it.x - it.dx * it.gDist, gz = it.z - it.dz * it.gDist;
+  const cx = gx + it.dx * D / 2, cz = gz + it.dz * D / 2;
+  return it.dz !== 0 ? { cx, cz, w: it.w, d: D } : { cx, cz, w: D, d: it.w };
+}
+
 export class Shopfronts {
   items: ShopItem[] = [];
   add(it: ShopItem) { this.items.push(it); }
@@ -110,6 +118,7 @@ export class Shopfronts {
     const shells = new THREE.Mesh(mergeGeometries(built.map(b => b.shell), false)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
     shells.name = 'shop-shells'; shells.castShadow = true; shells.receiveShadow = true; parent.add(shells);
     // a soft warm pool on the footpath and road edge in front of every open shop (same pool mesh as the lamps)
+    this.items.forEach(it => { const f = roomFootprint(it); addBox(f.cx, f.cz, f.w, f.d, false); });
     this.items.forEach(it => addPool(it.x + it.dx * 2.2, it.z + it.dz * 2.2, 3.6, 'shop'));
     onTimeChange((p: Preset) => {
       intMat.color.setScalar(0.62 + p.shopGlow * 0.4);

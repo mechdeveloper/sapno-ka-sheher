@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch, models, fit, frontPlane } from './assets';
 import { BLOCKS, CURB_Y, PAL, SHOPS, FILM_STUDIO, rng, SEED, TILE } from './config';
 import { Shopfronts, ensureFonts } from './shopfront';
+import { addBox, addCircle } from './collide';
 import { buildChawls, ChawlSpec, CHAWL_D, CHAWL_FRONT_INSET } from './chawl';
 
 const C = 'city-commercial/';
@@ -22,6 +23,8 @@ export async function buildBlocks(parent: THREE.Object3D) {
     const s = models[key].size; const k = Math.min((LOT - 0.6) / s.x, (LOT - 1) / s.z, maxH / s.y);
     const depth = s.z * k, off = LOT / 2 - SETBACK - depth / 2, cx = lx + dx * off, cz = lz + dz * off;
     b.place(key, cx, CURB_Y, cz, Math.atan2(dx, dz), k, tint);
+    const bw = s.x * k, bd = s.z * k;
+    if (dz !== 0) addBox(cx, cz, bw, bd, true); else addBox(cx, cz, bd, bw, true);   // front faces z: width runs along x
     return { cx, cz, k, width: s.x * k };
   };
   // shop: the sign sits on the measured wall plane of the sign band, the interior on the ground-floor wall
@@ -56,6 +59,7 @@ export async function buildBlocks(parent: THREE.Object3D) {
     // courtyard (p=0, q=0): tree and a water tank
     { const [lx, lz] = lot(0, 0);
       b.place('city-suburban/tree-large', lx - 1.5, CURB_Y, lz - 1.5, 0, fit('city-suburban/tree-large', 8, 'y'));
+      addCircle(lx - 1.5, lz - 1.5, 0.6); addCircle(lx + 2.5, lz + 2.5, 1.2);   // trunk, water tank
       tanks.push(new THREE.CylinderGeometry(1.2, 1.2, 2, 12).translate(lx + 2.5, CURB_Y + 1, lz + 2.5)); }
   }
   b.build(parent);

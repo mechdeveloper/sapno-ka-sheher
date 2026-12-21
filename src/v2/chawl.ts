@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, rng, Preset, TILE } from './config';
 import { colored, vbox } from './geo';
 import { onTimeChange } from './timeOfDay';
+import { addBox } from './collide';
 
 export interface ChawlSpec { x: number; y: number; z: number; rotY: number; floors: number; wall: number; stairSign: number; }
 // two lots long; body depth leaves room for the 1.4 m corridor plus the 0.3 m setback inside one lot
@@ -55,6 +56,10 @@ export function buildChawls(specs: ChawlSpec[], parent: THREE.Object3D) {
     const g = chawlGeometry(sp.floors, sp.wall, sp.stairSign);
     const m = new THREE.Matrix4().compose(new THREE.Vector3(sp.x, sp.y, sp.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sp.rotY), new THREE.Vector3(1, 1, 1));
     g.applyMatrix4(m); geos.push(g);
+    // solid: the body plus the 1.4 m corridor on the front, and the stair block at the back end (rotY is 0 or PI)
+    const sg = Math.round(Math.cos(sp.rotY));
+    addBox(sp.x, sp.z + sg * 0.7, L, D + 1.4, true);
+    addBox(sp.x + sg * sp.stairSign * (L / 2 - 1.4), sp.z - sg * (D / 2 + 0.8), 2.6, 1.6, true);
     for (let f = 0; f < sp.floors; f++) for (let k = 0; k < 8; k++) {
       const bx = -L / 2 + BAY / 2 + BAY * k, y = f * FH + 1.8;
       for (const [lx, ly, lz, back] of [[bx + 0.7, y + 0.2, D / 2 + 0.06, false], [bx, y, -D / 2 - 0.06, true]] as const) {
