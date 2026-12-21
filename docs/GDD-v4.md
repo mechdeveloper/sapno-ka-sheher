@@ -3,12 +3,13 @@
 Branch `v2-open-city`. Code in `src/v2`, page at `/v2/`. v1 (GDD v3) stays on `main` and at `/`, unchanged.
 
 ## Vision
-A GTA-style open Mumbai in the browser, on laptop and phone. Stylised low-poly, good to look at, fun to walk and drive around. One connected map, no loading screens, no travel menu: Andheri streets, Juhu Road, Juhu beach.
+A GTA-style open Mumbai in the browser, on laptop and phone. Stylised-realistic (realistic human proportions, low-poly but not blocky), good to look at, fun to walk and drive around. One connected map, no loading screens, no travel menu: Andheri streets, Juhu Road, Juhu beach.
 
-## 3-evening plan
-1. **World and look (evening 1):** Andheri street grid of 4 blocks, Juhu Road, Juhu beach, day / evening / night, free-orbit camera. No gameplay.
-2. **Walk and drive (evening 2):** third-person character, enter and drive an auto rickshaw, simple traffic and pedestrians, collisions.
-3. **Play (evening 3):** auto driver job (pick up, drop, fare), a chai stall, one Claude NPC (reusing the `sapno-gm` Worker).
+## 4-evening plan
+1. **World and look (evening 1):** Andheri street grid of 4 blocks, Juhu Road, Juhu beach, day / evening / night, free-orbit camera. No gameplay. Done.
+2. **Walk and drive (evening 2):** third-person character, enter and drive an auto rickshaw, simple traffic and pedestrians, collisions, minimap. See "Evening 2" below.
+3. **Realism pass (evening 3):** replace the blocky Kenney buildings with code-built buildings using CC0 PBR textures from Poly Haven (plaster, brick, painted walls, wet asphalt), an HDRI sky, and wet-road reflections in the monsoon, keeping the phone performance budget.
+4. **Play (evening 4):** auto driver job (pick up, drop, fare), a chai stall, one Claude NPC (reusing the `sapno-gm` Worker).
 
 ## Art direction
 - Warm Mumbai colours. Monsoon-friendly palette: colours must still read under grey sky, wet roads and fog.
@@ -28,7 +29,7 @@ A GTA-style open Mumbai in the browser, on laptop and phone. Stylised low-poly, 
 | Light | lit window `#ffc27a`, lamp `#ffd27a`, shop glow `#ffd9a0`, dark glass `#2a3340` |
 
 ## Assets and licence
-CC0 only: Kenney City Kit (Roads, Commercial, Suburban) and Kenney Car Kit; Quaternius characters later if needed. The rickshaw, chawls, stalls, palms and sign textures are made in code. Only the GLB models we use are kept in `public/assets/kenney/`, each pack with its licence file.
+CC0 only: Kenney City Kit (Roads, Commercial, Suburban) and Kenney Car Kit; Quaternius Ultimate Modular Men and Women packs (animated characters, `public/assets/quaternius/`, licence kept next to them); Poly Haven textures and HDRI planned for evening 3. The rickshaw, chawls, stalls, palms and sign textures are made in code. Only the GLB models we use are kept in `public/assets/kenney/`, each pack with its licence file.
 
 ## Tech
 Three.js 0.160, Vite, TypeScript. Instanced and merged meshes, shadows only near the camera, no real point lights (lamps are glowing meshes plus bloom). v2 imports no v1 module except `src/world/signs.ts`.
@@ -42,5 +43,18 @@ Three.js 0.160, Vite, TypeScript. Instanced and merged meshes, shadows only near
 
 Performance mode: pixel ratio 1.5, bloom off, smaller shadow map.
 
-## Out of scope for evening 1
-Gameplay, multiplayer, Claude calls, audio, rain.
+## Evening 2: walk and drive
+| Control | Laptop | Phone |
+|---|---|---|
+| Move | WASD / arrows | left virtual joystick (full push = run) |
+| Run | Shift | stick pushed past 0.85 |
+| Look | mouse drag | drag on the right half |
+| Get in / out | E | contextual button |
+| Gas, brake, steer | W S A D, Space brakes | Gas, Brake, left and right buttons |
+| Horn | H | Horn button |
+| Debug camera | C | Cam button |
+
+Numbers: walk 2.2 m/s, run 5.0 m/s; auto top speed about 14 m/s, brake 16 m/s2, reverse limit 4 m/s, 45% of top speed on sand. Follow camera 5.5 m on foot, chase camera 7.5 m driving. Traffic 12 vehicles (8 in performance mode), pedestrians 28 (14 in performance mode). Moving things use blob shadows; real shadows stay for the static city. Custom kinematic driving physics (no physics library): the world is flat and all colliders are 2D boxes and circles.
+
+## Out of scope for evening 2
+Multiplayer, Claude calls, rain, the driving job.
