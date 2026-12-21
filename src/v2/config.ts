@@ -109,16 +109,23 @@ export const PLAY = {
     kurtaBottom: [0xf4f1ea, 0xf2dfb8],
     sari: PAL.awnings,                            // top and bottom get the same colour
     menKurtaShare: 0.4, womenSariShare: 0.6, womenKurtaShare: 0.4,
-    fade: 0.15,                                   // seconds to cross-fade between idle, walk and run
+    fade: 0.25,                                   // seconds to cross-fade for one-off play() calls (the player uses gait blending)
   },
   player: {
     spawn: [-36, 0.6] as [number, number], spawnYaw: Math.PI / 2,   // on the main road, six metres west of the auto stand, facing east
-    walk: 2.2, run: 5.0,                          // m/s
+    walk: 1.9, run: 4.3,                          // m/s (were 2.2 and 5.0: the clips' own stride speeds are 1.24 and 2.9, so those played at 1.8x and looked sped up)
     accel: 10,                                    // 1/s, how fast the velocity follows the input
-    turn: 12,                                     // rad/s, how fast the body turns to face the way it moves
+    turn: 10,                                     // rad/s, cap on how fast the body turns to face the way it moves
+    turnEase: 9,                                  // 1/s, the turn also eases (exponential) so direction changes are not snapped
     radius: 0.35, blob: 0.45,
-    runSwitch: 3.4, walkSwitch: 3.0,              // speed above which the run clip plays, and below which it goes back to walking
-    walkRef: 1.7, runRef: 4.2,                    // m/s the walk and run clips cover at timeScale 1 (feet do not slide)
+  },
+  // Gait blend. Stride = metres the planted foot travels back per clip loop, MEASURED from the foot bone while it is on
+  // the ground (walk 1.24 m/s over 1.333 s, run 2.9 m/s over 0.8 s). runPhase: the run clip's left foot is forward at 0.375 of its loop.
+  gait: {
+    walkStride: 1.24 * (4 / 3), runStride: 2.9 * 0.8, runPhase: 0.375,
+    idleOut0: 0.1, idleOut1: 0.9,                 // speed range where idle blends out into walking
+    runIn0: 2.4, runIn1: 3.7,                     // speed range where walking blends into running
+    weightEase: 14,                               // 1/s, smoothing of the blend weights
   },
   cam: {
     foot: { dist: 5.5, distPortrait: 6.5, pitch: 0.30, pivotH: 1.45, fov: 50, fovPortrait: 62 },

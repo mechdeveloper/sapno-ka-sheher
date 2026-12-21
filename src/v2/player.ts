@@ -47,16 +47,15 @@ export function updatePlayer(dt: number, camYaw: number, enabled: boolean, dyn?:
     if (hit.hit) { const d = player.vx * hit.nx + player.vz * hit.nz; if (d < 0) { player.vx -= d * hit.nx; player.vz -= d * hit.nz; } }
     player.speed = Math.hypot(player.vx, player.vz);
     if (player.speed > 0.3) {
-      const diff = wrapAngle(Math.atan2(player.vx, player.vz) - player.yaw), step = P.turn * dt;
-      player.yaw = wrapAngle(player.yaw + Math.max(-step, Math.min(step, diff)));
+      const diff = wrapAngle(Math.atan2(player.vx, player.vz) - player.yaw), cap = P.turn * dt;
+      player.yaw = wrapAngle(player.yaw + Math.max(-cap, Math.min(cap, diff * (1 - Math.exp(-P.turnEase * dt)))));
     }
     player.y += (groundY(player.x, player.z) - player.y) * (1 - Math.exp(-12 * dt));
     // animation
     const s = player.speed;
-    const running = c.current === 'run' ? s > P.walkSwitch : s > P.runSwitch;
-    if (s < 0.2) c.play('idle', 1); else if (running) c.play('run', s / P.runRef); else c.play('walk', s / P.walkRef);
+    c.locomote(s, dt);
     placeVisual();
     setBlob(player.blob, player.x, player.z, P.blob);
   }
-  c.mixer.update(dt);
+  c.update(dt);
 }
