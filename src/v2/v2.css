@@ -1,4 +1,9 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e26; font-family: 'Baloo 2', Inter, sans-serif; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e26; font-family: 'Baloo 2', Inter, sans-serif;
+  /* iOS Safari: no scrolling, rubber-banding, pinch zoom, text selection or long-press callout anywhere on the page */
+  touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { position: fixed; inset: 0; width: 100%; }
+canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline: none; }
+#v2-touchdebug { position: fixed; left: 4px; top: 56px; z-index: 30; max-width: 96vw; margin: 0; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,.72); color: #9f9; font: 10px/1.3 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; pointer-events: none; }
 #v2-bar { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; z-index: 5; }
 #v2-bar button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: rgba(27,31,59,.8); color: #FFC93C; font: 800 16px 'Baloo 2', sans-serif; cursor: pointer; backdrop-filter: blur(6px); }
 #v2-bar button:active { transform: scale(.96); }

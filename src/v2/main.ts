@@ -15,6 +15,8 @@ import { buildBlobs } from './blobs';
 import { loadCharacters, buildCharacterLineup, updateCharacterTest } from './characters';
 import { input, updateInput, takeEdge, pushEdge, holdKeys, takeLook } from './input';
 import { mountHud, updateHud, setHudMode } from './hud';
+import { diag, reportError } from './diag';
+import { mountTouchDebug } from './touchdebug';
 import { player, createPlayer, updatePlayer } from './player';
 import { cam, updateFollowCam, resetFollowCam } from './followCam';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
@@ -74,20 +76,25 @@ setOrbitEnabled(mode === 'debug'); ui.showViewButton(mode === 'debug');
 mountHud(); setHudMode(mode === 'play');
 ready.then(() => ui.hideLoading());
 
-let loaded = false; ready.then(() => { loaded = true; });
+let loaded = false; ready.then(() => { loaded = true; diag.loaded = true; });
+diag.mode = mode;
+if (q.get('touchdebug') === '1') mountTouchDebug();
 const frames: number[] = []; let last = performance.now();
-renderer.setAnimationLoop(() => {
+// three schedules the next frame only after this callback returns, so an exception would stop the game for good: catch it
+function frame() {
+  diag.frames++; diag.mode = mode;
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); frames.push(now - last); last = now; if (frames.length > 120) frames.shift();
   if (loaded) {
     updateInput(); updateHud();
     if (takeEdge('cam')) ui.setCamLabel(setMode(mode === 'play' ? 'debug' : 'play'));
-    updatePlayer(dt, cam.yaw, mode === 'play');
+    updatePlayer(dt, cam.yaw, mode === 'play'); diag.playerUpdates++;
     updateCharacterTest(dt);
     if (mode === 'play') { updateFollowCam(dt, player.x, player.y, player.z, PLAY.cam.foot); focus.set(player.x, 0, player.z); updateLighting(focus); }
     else { updateControls(); updateLighting(); }
   } else { updateControls(); updateLighting(); }
   updateJuhu(now / 1000); render();
-});
+}
+renderer.setAnimationLoop(() => { try { frame(); } catch (err) { reportError(err); } });
 
 if (TEST) {
   (window as any).v2 = {
