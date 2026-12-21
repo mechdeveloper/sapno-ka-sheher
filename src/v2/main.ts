@@ -7,6 +7,8 @@ import { buildRoads, buildGround } from './roads';
 import { buildBlocks } from './blocks';
 import { buildProps } from './props';
 import { buildVehicles } from './vehicles';
+import { buildJuhu, updateJuhu } from './juhu';
+import { buildBackdrop } from './backdrop';
 import { buildGlow } from './glow';
 import { setTime, refreshShadows, cycleTime, updateLighting, getTime } from './timeOfDay';
 
@@ -15,7 +17,13 @@ const TEST = q.get('test') === '1';
 
 mountCanvas(); onResize();
 let view: ViewKey = (q.get('view') === 'beach' ? 'beach' : 'street');
-function setView(k: ViewKey) { view = k; const v = VIEWS[k]; camera.position.set(...v.pos); controls.target.set(...v.target); controls.update(); return v.label; }
+function setView(k: ViewKey) {
+  view = k; const v = VIEWS[k];
+  camera.position.set(...v.pos); controls.target.set(...v.target);
+  // portrait screens see a narrow slice: back the camera off along its view direction
+  if (innerWidth / innerHeight < 0.8) { const t = controls.target, d = camera.position.clone().sub(t); camera.position.copy(t).addScaledVector(d, k === 'beach' ? 1.9 : 1.6); camera.position.y += k === 'beach' ? 6 : 3; }
+  controls.update(); return v.label;
+}
 setView(view);
 const startTime = (TIME_KEYS.includes(q.get('time') as TimeKey) ? q.get('time') : 'day') as TimeKey;
 setTime(startTime);
@@ -30,6 +38,7 @@ const ready = (async () => {
   await buildBlocks(world);
   buildProps(world);
   buildVehicles(world);
+  buildJuhu(world); buildBackdrop(world);
   buildGlow(world);   // last: every module has registered its pools and bulbs by now
   refreshShadows();
 })();
@@ -39,7 +48,7 @@ ready.then(() => ui.hideLoading());
 const frames: number[] = []; let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(); frames.push(now - last); last = now; if (frames.length > 120) frames.shift();
-  updateControls(); updateLighting(); render();
+  updateControls(); updateLighting(); updateJuhu(now / 1000); render();
 });
 
 if (TEST) {

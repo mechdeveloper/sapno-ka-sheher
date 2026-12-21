@@ -94,5 +94,5 @@ export function rng(seed: number) { // mulberry32, fixed seed so the city is ide
 export type ViewKey = 'street' | 'beach';
 export const VIEWS: Record<ViewKey, { pos: [number, number, number]; target: [number, number, number]; label: string }> = {
   street: { pos: [-50, 10.5, 1.5], target: [-8, 3, 0], label: 'Street' },
-  beach: { pos: [-142, 5, 33], target: [-188, 3, 12], label: 'Beach' },
+  beach: { pos: [-128, 9, 20], target: [-190, 1, -4], label: 'Beach' },
 };

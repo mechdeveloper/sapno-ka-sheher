@@ -59,11 +59,11 @@ export class Batch {
     if (Array.isArray(scale)) _s.set(...scale); else _s.setScalar(scale);
     (this.items[key] ||= []).push({ m: new THREE.Matrix4().compose(_p, _q, _s), tint });
   }
-  build(parent: THREE.Object3D) {
+  build(parent: THREE.Object3D, material?: THREE.Material) {
     const out: THREE.InstancedMesh[] = [];
     for (const [key, list] of Object.entries(this.items)) {
       const model = models[key]; if (!model) { console.warn('missing model', key); continue; }
-      const mesh = new THREE.InstancedMesh(model.geometry, kitMaterials[key.split('/')[0]], list.length);
+      const mesh = new THREE.InstancedMesh(model.geometry, material ?? kitMaterials[key.split('/')[0]], list.length);
       list.forEach((it, i) => mesh.setMatrixAt(i, it.m));
       if (list.some(it => it.tint !== null)) { list.forEach((it, i) => mesh.setColorAt(i, _c.set(it.tint ?? 0xffffff))); }
       mesh.castShadow = this.castShadow; mesh.receiveShadow = this.receiveShadow;
